@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YieldFrame — Dividend Bill Tracker (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle top emerald glow + soft edge vignette */
+    .yf-ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% -4%, rgba(16, 185, 129, 0.14), transparent 70%),
+        radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    .yf-card {
+      background-color: #111315;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .yf-subcard {
+      background-color: #0b0d0f;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .yf-goal-track {
+      height: 10px;
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .yf-goal-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    input[type="range"].yf-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+
+    input[type="range"].yf-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #34d399;
+      border: 2px solid #064e3b;
+      cursor: pointer;
+    }
+
+    .nav-btn-active {
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.32);
+    }
+
+    .nav-btn-idle {
+      background-color: #0b0d0f;
+      color: #a1a1aa;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-btn-idle:hover {
+      color: #f4f4f5;
+      background-color: #16191d;
+    }
+  </style>
+</head>
+<body class="bg-black text-zinc-100 antialiased">
+  <div class="yf-ambient-bg" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col justify-between px-6 py-7 max-w-[1120px] mx-auto">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 -mx-6 px-6 py-3 bg-black/80 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between gap-4 mb-5">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="#0d1412" stroke="rgba(52, 211, 153, 0.35)" stroke-width="1.5" />
+          <path d="M8.5 19.5L13.5 14.5L17 17.5L23.5 10.5" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M19.5 10.5H23.5V14.5" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="23.5" cy="10.5" r="1.75" fill="#a7f3d0" />
+        </svg>
+        <span class="text-base font-semibold tracking-tight text-white">YieldFrame</span>
+        <span id="lifetimeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">Free Plan (1 Stock)</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="accountStatusLabel" class="text-[11px] text-zinc-400 px-2 py-1 rounded-lg bg-zinc-950 border border-zinc-800/80">Guest Mode</span>
+        <button id="openAuthModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-200 border border-zinc-800 hover:bg-zinc-800 transition">
+          Sign In / Up
+        </button>
+        <button id="toggleLiveFeedBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-emerald-300 border border-emerald-500/25 hover:bg-zinc-800 transition">
+          Live Feed: On
+        </button>
+        <button id="unlockLifetimeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition">
+          Full Access
+        </button>
+      </div>
+    </header>
+
+    <!-- Full Access Modal (Stripe + Coupon) -->
+    <div id="fullAccessModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="yf-card rounded-2xl w-full max-w-md p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Unlock Full Access</h2>
+            <p class="text-xs text-zinc-400">One-time $15 unlock for unlimited stocks, Bills tracking, and News.</p>
+          </div>
+          <button id="closeFullAccessModalBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">Close</button>
+        </div>
+
+        <div class="yf-subcard rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-white">Full Access Pass</span>
+            <span class="font-semibold text-emerald-300">$15 One-Time</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            Includes multiple dividend positions, recurring bill tracking, and the Dividend News desk.
+          </p>
+          <button id="confirmStripeCheckoutBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+            Continue to Checkout ($15)
+          </button>
+        </div>
+
+        <div class="yf-subcard rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-medium text-zinc-200">Have a coupon code?</div>
+          <form id="deskCouponForm" class="flex items-center gap-2">
+            <input
+              id="deskCouponInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Enter coupon code"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
+            />
+            <button
+              type="submit"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition shrink-0"
+            >
+              Apply
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sign In / Sign Up Modal -->
+    <div id="authModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="yf-card rounded-2xl w-full max-w-md p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">YieldFrame Account</h2>
+            <p class="text-xs text-zinc-400">Sign in or create a session account to track your plan.</p>
+          </div>
+          <button id="closeAuthModalBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">Close</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 yf-subcard rounded-xl p-1 text-xs">
+          <button id="authTabLoginBtn" type="button" class="py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Log In</button>
+          <button id="authTabSignupBtn" type="button" class="py-1.5 rounded-lg font-medium text-zinc-400 hover:text-white">Sign Up</button>
+        </div>
+
+        <div id="deskAuthError" class="hidden rounded-xl px-3 py-2 text-xs bg-rose-950/70 text-rose-200 border border-rose-500/35"></div>
+
+        <form id="authForm" class="space-y-3">
+          <div id="authNameRow" class="hidden space-y-1">
+            <label for="authNameInput" class="block text-[11px] text-zinc-400">Full Name</label>
+            <input id="authNameInput" type="text" placeholder="Alex Morgan" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60" />
+          </div>
+          <div class="space-y-1">
+            <label for="authEmailInput" class="block text-[11px] text-zinc-400">Email</label>
+            <input id="authEmailInput" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60" />
+          </div>
+          <div class="space-y-1">
+            <label for="authPasswordInput" class="block text-[11px] text-zinc-400">Password</label>
+            <input id="authPasswordInput" type="password" required minlength="6" placeholder="•••••••• (min 6 chars)" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60" />
+          </div>
+          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+            Log In
+          </button>
+        </form>
+
+        <div id="signedInAccountBox" class="hidden yf-subcard rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div id="signedInUserLabel" class="font-semibold text-white">Signed In</div>
+            <div id="signedInEmailLabel" class="text-[11px] text-zinc-400"></div>
+          </div>
+          <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-rose-300 border border-zinc-800 hover:bg-zinc-800">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden mb-4 rounded-xl px-3.5 py-2.5 bg-emerald-950/50 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs text-emerald-200">
+      <span id="statusBannerText"></span>
+      <button id="dismissBannerBtn" type="button" class="text-emerald-300/80 hover:text-white font-medium shrink-0">Dismiss</button>
+    </div>
+
+    <!-- Left Navigation Sidebar + Right Workspace Stage -->
+    <div class="flex-1 grid grid-cols-12 gap-5 items-stretch">
+      <aside class="col-span-3 yf-card rounded-2xl p-4 flex flex-col justify-between gap-4">
+        <nav class="flex flex-col gap-1.5" aria-label="Workspace navigation">
+          <button type="button" data-view="overview" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
+            <span>Overview</span>
+            <span class="text-[10px] text-zinc-500">Goal &amp; DRIP</span>
+          </button>
+          <button type="button" data-view="stack" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
+            <span>Positions</span>
+            <span id="navPositionsBadge" class="text-[10px] text-amber-400/90">1 Max</span>
+          </button>
+          <button type="button" data-view="bills" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
+            <span>Bills</span>
+            <span id="navBillsBadge" class="text-[10px] text-amber-400/90">Full Access</span>
+          </button>
+          <button type="button" data-view="news" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
+            <span>News</span>
+            <span id="navNewsBadge" class="text-[10px] text-amber-400/90">Full Access</span>
+          </button>
+          <button type="button" data-view="support" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
+            <span>Support</span>
+            <span id="navSupportBadge" class="text-[10px] text-zinc-500">Help</span>
+          </button>
+        </nav>
+
+        <div class="yf-subcard rounded-xl p-3 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between text-zinc-300 font-medium">
+            <span id="sidebarTierLabel">Free Plan (1 Stock)</span>
+            <span id="sidebarNetGap" class="text-zinc-400">$0.00/mo</span>
+          </div>
+          <div id="sidebarPlanNote" class="text-zinc-500 leading-relaxed">Free tier tracks 1 dividend stock’s monthly income. Unlock Full Access for multiple stocks, Bills, and News.</div>
+        </div>
+      </aside>
+
+      <main class="col-span-9 flex-1 flex flex-col justify-center">
+        <!-- OVERVIEW VIEW -->
+        <section id="view-overview" class="yf-card rounded-2xl p-7 flex flex-col justify-between min-h-[440px] gap-6">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">Monthly Dividend Income</span>
+              <div class="flex items-center gap-3 text-xs text-zinc-400">
+                <span id="annualDividendLabel">Annual: $0.00</span>
+                <span id="portfolioYieldLabel" class="text-emerald-400 font-medium">Yield: 0.00%</span>
+                <span id="livePortfolioValueLabel">Portfolio: $0.00</span>
+              </div>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span id="monthlyDividendTotal" class="text-4xl font-semibold tracking-tight text-white">$0.00</span>
+              <span id="billCoverageRatio" class="text-xs text-emerald-400 font-medium">of $0.00 monthly bills (0.0%)</span>
+            </div>
+          </div>
+
+          <div class="pt-3 pb-1 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-300 font-medium">Goal Progression</span>
+              <div class="flex items-center gap-3">
+                <span id="billsCoveredCountLabel" class="text-zinc-400">0 of 0 bills covered</span>
+                <span id="goalPercentLabel" class="text-emerald-400 font-semibold">0.0%</span>
+              </div>
+            </div>
+            <div class="yf-goal-track">
+              <div id="goalProgressBar" class="yf-goal-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="yf-subcard rounded-xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-white">DRIP &amp; Monthly Deposit Snowball</div>
+                <div class="text-[11px] text-zinc-400">Projected monthly dividend income with automatic reinvestment</div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                <input id="dripToggle" type="checkbox" checked class="rounded accent-emerald-400 w-3.5 h-3.5" />
+                <span>Auto-DRIP</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-zinc-400">Monthly Deposit</span>
+                  <span id="monthlyDepositValue" class="text-zinc-200 font-medium">$250/mo</span>
+                </div>
+                <input id="monthlyDepositSlider" type="range" min="0" max="2500" step="25" value="250" class="yf-slider" />
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-zinc-400">Horizon</span>
+                  <span id="horizonYearsValue" class="text-zinc-200 font-medium">5 Years</span>
+                </div>
+                <input id="horizonYearsSlider" type="range" min="1" max="30" step="1" value="5" class="yf-slider" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between gap-2 border-t border-white/5 text-xs">
+              <span class="text-zinc-400">Projected Monthly Dividend:</span>
+              <div class="flex items-center gap-3">
+                <span id="projectedBillFreedomEta" class="text-[11px] text-zinc-400">Est. bill coverage: --</span>
+                <span id="projectedMonthlyDividend" class="text-emerald-300 font-semibold">$0.00/mo</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- POSITIONS VIEW -->
+        <section id="view-stack" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Positions</h2>
+              <p id="positionsSubtitle" class="text-xs text-zinc-400">Free plan limit: 1 dividend stock at a time. Unlock Full Access for multiple stocks.</p>
+            </div>
+
+            <div class="relative w-72">
+              <input
+                id="stockSearchInput"
+                type="text"
+                autocomplete="off"
+                placeholder="Search full stock market (ticker or name)..."
+                class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
+              />
+              <div
+                id="stockSearchDropdown"
+                class="hidden absolute left-0 right-0 mt-1.5 rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl max-h-56 overflow-y-auto z-30"
+              ></div>
+            </div>
+          </div>
+
+          <div id="tickerListContainer" class="flex-1 yf-subcard rounded-xl p-4 flex flex-col justify-center"></div>
+        </section>
+
+        <!-- BILLS VIEW -->
+        <section id="view-bills" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Monthly Bills</h2>
+              <p class="text-xs text-zinc-400">Add, remove, or edit bill prices and due dates.</p>
+            </div>
+            <div class="text-xs text-zinc-300 font-medium">
+              Total: <span id="billsTotalLabel" class="text-white font-semibold">$0.00/mo</span>
+            </div>
+          </div>
+
+          <div id="billsLockedOverlay" class="hidden flex-1 yf-subcard rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3">
+            <div class="text-xs font-semibold text-white">Bills Tracking Requires Full Access</div>
+            <p class="text-[11px] text-zinc-400 max-w-sm">Free accounts can only track one dividend stock’s monthly income. Unlock Full Access to add and edit monthly bills.</p>
+            <button type="button" data-action-unlock-pro class="px-3.5 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              Full Access
+            </button>
+          </div>
+
+          <div id="billsUnlockedContent" class="flex-1 flex flex-col gap-4">
+            <form id="addBillForm" class="grid grid-cols-12 gap-2.5 yf-subcard rounded-xl p-3">
+              <input
+                id="newBillName"
+                type="text"
+                placeholder="Bill name (e.g. Electric)"
+                class="col-span-5 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
+              />
+              <input
+                id="newBillPrice"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Price ($)"
+                class="col-span-3 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
+              />
+              <input
+                id="newBillDue"
+                type="text"
+                placeholder="Due date (e.g. 15th)"
+                class="col-span-2 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
+              />
+              <button
+                type="submit"
+                class="col-span-2 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 transition"
+              >
+                + Add
+              </button>
+            </form>
+
+            <div id="billsListContainer" class="flex-1 yf-subcard rounded-xl p-3 space-y-2.5 overflow-y-auto max-h-[290px]"></div>
+          </div>
+        </section>
+
+        <!-- NEWS VIEW -->
+        <section id="view-news" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Dividend News Desk</h2>
+              <p id="newsDeskSummary" class="text-xs text-zinc-400">Income market dispatches, payout commentary &amp; bill-coverage notes.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="newsFilterAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                All Wire
+              </button>
+              <button id="newsFilterMineBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">
+                My Tickers
+              </button>
+            </div>
+          </div>
+
+          <div id="newsLockedOverlay" class="hidden flex-1 yf-subcard rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3">
+            <div class="text-xs font-semibold text-white">Dividend News Requires Full Access</div>
+            <p class="text-[11px] text-zinc-400 max-w-sm">Free accounts can only track one dividend stock’s monthly income. Unlock Full Access for full access to the News desk.</p>
+            <button type="button" data-action-unlock-pro class="px-3.5 py-2 rounded-xl text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              Full Access
+            </button>
+          </div>
+
+          <div id="newsUnlockedContent" class="flex-1 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button type="button" data-news-cat="ALL" class="news-cat-btn px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">All Sectors</button>
+              <button type="button" data-news-cat="REITs & mREITs" class="news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">REITs &amp; mREITs</button>
+              <button type="button" data-news-cat="Dividend ETFs" class="news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">Dividend ETFs</button>
+              <button type="button" data-news-cat="Bill Coverage" class="news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">Bill Coverage</button>
+              <button type="button" data-news-cat="Blue Chips" class="news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">Blue Chips</button>
+            </div>
+
+            <div id="newsFeedContainer" class="flex-1 yf-subcard rounded-xl p-3 space-y-2.5 overflow-y-auto max-h-[300px]"></div>
+          </div>
+        </section>
+
+        <!-- SUPPORT VIEW -->
+        <section id="view-support" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">We’re Here to Help — Support &amp; Suggestions</h2>
+              <p class="text-xs text-zinc-400">Spot a quirk, need help with a calculation, or have an idea for YieldFrame? Share it below.</p>
+            </div>
+            <span id="supportTicketCountLabel" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">0 Logged</span>
+          </div>
+
+          <div class="yf-subcard rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-medium text-zinc-200">Quick-start a note (click to prefill):</span>
+              <span class="text-zinc-500">Tip: Include steps or ticker symbols if reporting an issue</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-support-preset="Feature Suggestion|Add Payday / Ex-Dividend Calendar|It would be helpful to see expected dividend payout dates mapped across the month alongside my bills." class="support-preset-btn px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-emerald-500/40 hover:text-emerald-200 transition">+ Suggest a feature</button>
+              <button type="button" data-support-preset="Issue / Bug|Display or Input Behavior Issue|Here is what I clicked, what I expected to happen, and what showed up on screen:" class="support-preset-btn px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-emerald-500/40 hover:text-emerald-200 transition">+ Report an issue</button>
+              <button type="button" data-support-preset="Ticker / Data Request|Add Missing Stock or Monthly Dividend|Please add ticker ___ with company name ___ and typical monthly dividend per share ___:" class="support-preset-btn px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-emerald-500/40 hover:text-emerald-200 transition">+ Request a ticker</button>
+              <button type="button" data-support-preset="Billing / Account|Question About Free vs. Lifetime ($15)|I have a question about my session account or Lifetime ($15) features:" class="support-preset-btn px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-emerald-500/40 hover:text-emerald-200 transition">+ Account / $15 question</button>
+            </div>
+          </div>
+
+          <form id="supportTicketForm" class="yf-subcard rounded-xl p-3.5 space-y-3">
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-4 space-y-1">
+                <label for="supportCategorySelect" class="block text-[10px] text-zinc-400">How can we help?</label>
+                <select id="supportCategorySelect" class="w-full px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60">
+                  <option value="Issue / Bug">Issue / Bug</option>
+                  <option value="Feature Suggestion">Feature Suggestion</option>
+                  <option value="Billing / Account">Billing / Account</option>
+                  <option value="Ticker / Data Request">Ticker / Data Request</option>
+                </select>
+              </div>
+              <div class="col-span-8 space-y-1">
+                <label for="supportSubjectInput" class="block text-[10px] text-zinc-400">Short Summary</label>
+                <input id="supportSubjectInput" type="text" required placeholder="e.g. Add dividend payout dates or note a display issue" class="w-full px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="supportMessageInput" class="block text-[10px] text-zinc-400">Tell Us More</label>
+              <textarea id="supportMessageInput" rows="3" required placeholder="Share a quick example, what you were trying to do, or how we can make YieldFrame even better..." class="w-full px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span id="supportContactHint" class="text-[11px] text-zinc-400">Delivered to SQLite support inbox</span>
+              <button type="submit" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 transition">Send Note</button>
+            </div>
+          </form>
+
+          <div class="flex-1 yf-subcard rounded-xl p-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-medium text-zinc-200">Your Recent Notes &amp; Suggestions</span>
+              <div class="flex items-center gap-2">
+                <button id="copySupportTicketsBtn" type="button" class="px-2 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-zinc-800 hover:text-white transition">Copy Log</button>
+                <button id="clearSupportTicketsBtn" type="button" class="px-2 py-0.5 rounded bg-zinc-900 text-rose-300/90 border border-zinc-800 hover:text-rose-200 transition">Clear</button>
+              </div>
+            </div>
+            <div id="supportTicketsContainer" class="space-y-2 overflow-y-auto max-h-[155px]"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="mt-5 text-center text-[11px] text-zinc-500">
+      YieldFrame • Desktop Workspace • Real market quotes with editable monthly dividend rates
+    </footer>
+  </div>
+
+  <script>
+    const CATALOG_STOCKS = [
+      { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF', price: 28.40, divPerShareMonth: 0.082 },
+      { symbol: 'O', name: 'Realty Income Corp.', price: 57.85, divPerShareMonth: 0.263 },
+      { symbol: 'ARR', name: 'ARMOUR Residential REIT, Inc.', price: 19.45, divPerShareMonth: 0.240 },
+      { symbol: 'JEPI', name: 'JPMorgan Equity Premium Income ETF', price: 58.10, divPerShareMonth: 0.365 },
+      { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF', price: 55.40, divPerShareMonth: 0.440 },
+      { symbol: 'MAIN', name: 'Main Street Capital Corp.', price: 51.25, divPerShareMonth: 0.255 },
+      { symbol: 'VNQ', name: 'Vanguard Real Estate ETF', price: 90.60, divPerShareMonth: 0.310 },
+      { symbol: 'VYM', name: 'Vanguard High Dividend Yield ETF', price: 126.80, divPerShareMonth: 0.340 },
+      { symbol: 'HDV', name: 'iShares Core High Dividend ETF', price: 114.20, divPerShareMonth: 0.365 },
+      { symbol: 'DIVO', name: 'Amplify CWP Enhanced Dividend Income ETF', price: 39.75, divPerShareMonth: 0.165 },
+      { symbol: 'SPYI', name: 'NEOS S&P 500 High Income ETF', price: 51.10, divPerShareMonth: 0.510 },
+      { symbol: 'AAPL', name: 'Apple Inc.', price: 229.50, divPerShareMonth: 0.083 },
+      { symbol: 'MSFT', name: 'Microsoft Corporation', price: 428.00, divPerShareMonth: 0.250 },
+      { symbol: 'NVDA', name: 'NVIDIA Corporation', price: 138.40, divPerShareMonth: 0.010 },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 176.30, divPerShareMonth: 0.067 },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 204.80, divPerShareMonth: 0.000 },
+      { symbol: 'META', name: 'Meta Platforms Inc.', price: 584.20, divPerShareMonth: 0.175 },
+      { symbol: 'TSLA', name: 'Tesla Inc.', price: 342.10, divPerShareMonth: 0.000 },
+      { symbol: 'AVGO', name: 'Broadcom Inc.', price: 174.90, divPerShareMonth: 0.175 },
+      { symbol: 'JPM', name: 'JPMorgan Chase & Co.', price: 238.60, divPerShareMonth: 0.417 },
+      { symbol: 'BAC', name: 'Bank of America Corp.', price: 44.15, divPerShareMonth: 0.087 },
+      { symbol: 'KO', name: 'The Coca-Cola Company', price: 63.20, divPerShareMonth: 0.162 },
+      { symbol: 'PEP', name: 'PepsiCo Inc.', price: 162.45, divPerShareMonth: 0.452 },
+      { symbol: 'PG', name: 'The Procter & Gamble Company', price: 169.80, divPerShareMonth: 0.336 },
+      { symbol: 'JNJ', name: 'Johnson & Johnson', price: 155.40, divPerShareMonth: 0.413 },
+      { symbol: 'ABBV', name: 'AbbVie Inc.', price: 184.90, divPerShareMonth: 0.547 }
+    ];
+
+    const MARKET_NEWS_WIRE = [
+      {
+        id: 'news-1',
+        tag: 'REITs & mREITs',
+        impact: 'Yield Watch',
+        impactScore: 86,
+        readTime: '3 min read',
+        symbols: ['ARR', 'O', 'MAIN'],
+        headline: 'Monthly Distribution Coverage in Focus for Income Portfolios',
+        summary: 'Update Div/mo ($/sh) whenever a monthly payer declares a new rate so your bill progress stays accurate.',
+        detail: 'Check monthly declaration notices for high-yield and monthly-paying holdings and set Div/mo ($/sh) to match your actual expected payout.'
+      },
+      {
+        id: 'news-2',
+        tag: 'Dividend ETFs',
+        impact: 'Cash Flow',
+        impactScore: 82,
+        readTime: '4 min read',
+        symbols: ['SCHD', 'JEPI', 'JEPQ', 'VYM'],
+        headline: 'Pairing Dividend Growth ETFs With Monthly Income Funds',
+        summary: 'Combining steady dividend growers with monthly income funds smooths cash flow across the year.',
+        detail: 'Use Auto-DRIP and monthly deposit sliders on the Overview tab to model how reinvested payouts stack over time.'
+      },
+      {
+        id: 'news-3',
+        tag: 'Bill Coverage',
+        impact: 'Bill Strategy',
+        impactScore: 79,
+        readTime: '3 min read',
+        symbols: ['O', 'ARR', 'SPYI'],
+        headline: 'Matching Monthly Dividends Against Recurring Bills',
+        summary: 'Compare your monthly dividend total directly against electric, phone, and internet bills.',
+        detail: 'Even partial bill coverage shrinks your net monthly gap and builds steady momentum toward full coverage.'
+      },
+      {
+        id: 'news-4',
+        tag: 'REITs & mREITs',
+        impact: 'Payout Check',
+        impactScore: 84,
+        readTime: '3 min read',
+        symbols: ['O', 'MAIN', 'ARR'],
+        headline: 'Net-Lease vs. Mortgage Payers: Balancing Monthly Cash Flow',
+        summary: 'Compare predictable monthly property cash flows against higher-yielding credit and agency payers.',
+        detail: 'Track each position’s exact Div/mo ($/sh) so sudden rate shifts don’t distort your monthly bill math.'
+      },
+      {
+        id: 'news-5',
+        tag: 'Dividend ETFs',
+        impact: 'DRIP Snowball',
+        impactScore: 76,
+        readTime: '4 min read',
+        symbols: ['SCHD', 'VYM', 'JEPI'],
+        headline: 'Why Reinvesting Monthly Distributions Accelerates Early Tiers',
+        summary: 'Small monthly payouts buy fractional shares faster when Auto-DRIP stays turned on.',
+        detail: 'Test 5-, 10-, and 15-year horizons on Overview to see how compounding reshapes your monthly income.'
+      },
+      {
+        id: 'news-6',
+        tag: 'Bill Coverage',
+        impact: 'Milestone Guide',
+        impactScore: 72,
+        readTime: '2 min read',
+        symbols: ['MAIN', 'JEPQ', 'SPYI'],
+        headline: 'Tiers of Bill Freedom: Starting With Your Smallest Monthly Bill',
+        summary: 'Knocking out a single recurring bill makes dividend progress tangible month after month.',
+        detail: 'Add your monthly bills in the Bills tab and watch how many bills your current payouts cover.'
+      },
+      {
+        id: 'news-7',
+        tag: 'Blue Chips',
+        impact: 'Dividend Growth',
+        impactScore: 78,
+        readTime: '4 min read',
+        symbols: ['KO', 'PEP', 'PG', 'JNJ', 'ABBV'],
+        headline: 'Long-Tenured Dividend Payers Anchor Multi-Year Income Plans',
+        summary: 'Durable cash-flow businesses help steady a portfolio when high-yield sectors swing.',
+        detail: 'Enter annual payouts divided by 12 in Div/mo ($/sh) to view blue-chip payers on a monthly basis.'
+      },
+      {
+        id: 'news-8',
+        tag: 'Blue Chips',
+        impact: 'Cash Flow',
+        impactScore: 74,
+        readTime: '3 min read',
+        symbols: ['MSFT', 'AAPL', 'JPM', 'BAC', 'AVGO'],
+        headline: 'Mega-Cap & Financial Payers: Steady Hikes Over Time',
+        summary: 'Consistent annual dividend increases reward patience even when starting yields look modest.',
+        detail: 'Pair steady dividend growers with monthly income payers if your goal is paying bills sooner.'
+      },
+      {
+        id: 'news-9',
+        tag: 'Dividend ETFs',
+        impact: 'Covered Calls',
+        impactScore: 81,
+        readTime: '3 min read',
+        symbols: ['JEPI', 'JEPQ', 'SPYI'],
+        headline: 'Option-Income ETFs: Reading Monthly Payout Variability',
+        summary: 'Covered-call and high-income ETFs deliver strong monthly cash flow while fluctuating with volatility.',
+        detail: 'Review recent monthly distributions and update Div/mo ($/sh) whenever payouts step up or down.'
+      },
+      {
+        id: 'news-10',
+        tag: 'Bill Coverage',
+        impact: 'Cash Flow',
+        impactScore: 75,
+        readTime: '3 min read',
+        symbols: ['SCHD', 'O', 'JEPI'],
+        headline: 'Smoothing Irregular Expenses With a Monthly Dividend Buffer',
+        summary: 'Extra monthly dividend dollars above your fixed bills can build a cushion for surprise costs.',
+        detail: 'Adjust your monthly deposit slider to see how adding extra cash speeds up bill coverage.'
+      },
+      {
+        id: 'news-11',
+        tag: 'REITs & mREITs',
+        impact: 'Yield Watch',
+        impactScore: 88,
+        readTime: '3 min read',
+        symbols: ['ARR', 'O'],
+        headline: 'Watching Share Price vs. Monthly Payout Stability',
+        summary: 'A higher percentage yield isn’t always better if the per-share monthly payout is under pressure.',
+        detail: 'Focus on shares owned times Div/mo ($/sh) to keep your monthly income projection grounded.'
+      },
+      {
+        id: 'news-12',
+        tag: 'Blue Chips',
+        impact: 'DRIP Snowball',
+        impactScore: 73,
+        readTime: '4 min read',
+        symbols: ['PG', 'KO', 'JNJ', 'JPM'],
+        headline: 'Building a Core Dividend Foundation Before Chasing High Yield',
+        summary: 'A reliable core helps keep your plan calm during choppy markets so you stick with your deposits.',
+        detail: 'Check your live portfolio yield and annual dividend total side-by-side on the Overview screen.'
+      }
+    ];
+
+    const state = {
+      activeView: 'overview',
+      newsFilterMineOnly: false,
+      newsCategory: 'ALL',
+      expandedNewsId: null,
+      isLifetimeUnlocked: false,
+      liveFeedEnabled: true,
+      user: null,
+      authMode: 'login',
+      positions: [],
+      bills: [],
+      supportTickets: [],
+      monthlyDeposit: 250,
+      horizonYears: 5,
+      autoDrip: true,
+      searchOpenedByClick: false
+    };
+
+    let livePriceTimer = null;
+
+    function canUseMultipleStocks() { return Boolean(state.isLifetimeUnlocked); }
+    function canUseBills() { return Boolean(state.isLifetimeUnlocked); }
+    function canUseNews() { return Boolean(state.isLifetimeUnlocked); }
+
+    function showBanner(message) {
+      const banner = document.getElementById('statusBanner');
+      const text = document.getElementById('statusBannerText');
+      if (!banner || !text) return;
+      text.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      document.getElementById('statusBanner')?.classList.add('hidden');
+    }
+
+    function formatCurrency(val) {
+      const num = Number.isFinite(val) ? val : 0;
+      return num.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function syncPlanBadgesAndAccountUI() {
+      const badge = document.getElementById('lifetimeBadge');
+      const authBtn = document.getElementById('openAuthModalBtn');
+      const statusLabel = document.getElementById('accountStatusLabel');
+      const signedBox = document.getElementById('signedInAccountBox');
+      const signedUserLabel = document.getElementById('signedInUserLabel');
+      const signedEmailLabel = document.getElementById('signedInEmailLabel');
+      const posBadge = document.getElementById('navPositionsBadge');
+      const billsBadge = document.getElementById('navBillsBadge');
+      const newsBadge = document.getElementById('navNewsBadge');
+      const posSub = document.getElementById('positionsSubtitle');
+      const tierLabel = document.getElementById('sidebarTierLabel');
+      const planNote = document.getElementById('sidebarPlanNote');
+      const unlockHeaderBtn = document.getElementById('unlockLifetimeBtn');
+
+      if (badge) {
+        badge.textContent = state.isLifetimeUnlocked ? 'Membership Full' : 'Free Plan (1 Stock)';
+        badge.className = state.isLifetimeUnlocked
+          ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+          : 'text-[11px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800';
+      }
+
+      if (unlockHeaderBtn) {
+        if (state.isLifetimeUnlocked) {
+          unlockHeaderBtn.textContent = 'Membership Full';
+          unlockHeaderBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 cursor-default';
+          unlockHeaderBtn.setAttribute('aria-disabled', 'true');
+        } else {
+          unlockHeaderBtn.textContent = 'Full Access';
+          unlockHeaderBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition';
+          unlockHeaderBtn.removeAttribute('aria-disabled');
+        }
+      }
+
+      if (state.user) {
+        if (authBtn) authBtn.textContent = state.user.name || 'Account';
+        if (statusLabel) statusLabel.textContent = state.user.email;
+        if (signedBox) signedBox.classList.remove('hidden');
+        if (signedUserLabel) signedUserLabel.textContent = `Signed in as ${state.user.name || 'Member'}`;
+        if (signedEmailLabel) signedEmailLabel.textContent = state.user.email;
+      } else {
+        if (authBtn) authBtn.textContent = 'Sign In / Up';
+        if (statusLabel) statusLabel.textContent = 'Guest Mode';
+        if (signedBox) signedBox.classList.add('hidden');
+      }
+
+      if (posBadge) {
+        posBadge.textContent = canUseMultipleStocks() ? 'Stocks' : '1 Max';
+        posBadge.className = canUseMultipleStocks() ? 'text-[10px] text-zinc-500' : 'text-[10px] text-amber-400/90';
+      }
+      if (billsBadge) {
+        billsBadge.textContent = canUseBills() ? 'Monthly' : 'Full Access';
+        billsBadge.className = canUseBills() ? 'text-[10px] text-zinc-500' : 'text-[10px] text-amber-400/90';
+      }
+      if (newsBadge) {
+        newsBadge.textContent = canUseNews() ? 'Desk' : 'Full Access';
+        newsBadge.className = canUseNews() ? 'text-[10px] text-emerald-400/80' : 'text-[10px] text-amber-400/90';
+      }
+      if (posSub) {
+        posSub.textContent = canUseMultipleStocks()
+          ? 'Membership Full: search any stock to add multiple positions, shares, and monthly dividends.'
+          : 'Free plan limit: 1 dividend stock at a time. Unlock Full Access for multiple stocks.';
+      }
+      if (tierLabel) tierLabel.textContent = state.isLifetimeUnlocked ? 'Membership Full' : 'Free Plan (1 Stock)';
+      if (planNote) {
+        planNote.textContent = state.isLifetimeUnlocked
+          ? 'Membership Full active: unlimited dividend stocks, Bills tracking, and News desk.'
+          : 'Free tier tracks 1 dividend stock’s monthly income. Unlock Full Access for multiple stocks, Bills, and News.';
+      }
+    }
+
+    function setDeskAuthError(msg) {
+      const errBox = document.getElementById('deskAuthError');
+      if (!errBox) return;
+      if (!msg) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+        return;
+      }
+      errBox.textContent = msg;
+      errBox.classList.remove('hidden');
+    }
+
+    function setAuthModalMode(mode) {
+      state.authMode = mode === 'signup' ? 'signup' : 'login';
+      setDeskAuthError('');
+      const loginTab = document.getElementById('authTabLoginBtn');
+      const signupTab = document.getElementById('authTabSignupBtn');
+      const nameRow = document.getElementById('authNameRow');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (state.authMode === 'signup') {
+        if (signupTab) signupTab.className = 'py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        if (loginTab) loginTab.className = 'py-1.5 rounded-lg font-medium text-zinc-400 hover:text-white';
+        nameRow?.classList.remove('hidden');
+        if (submitBtn) submitBtn.textContent = 'Create Account';
+      } else {
+        if (loginTab) loginTab.className = 'py-1.5 rounded-lg font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        if (signupTab) signupTab.className = 'py-1.5 rounded-lg font-medium text-zinc-400 hover:text-white';
+        nameRow?.classList.add('hidden');
+        if (submitBtn) submitBtn.textContent = 'Log In';
+      }
+    }
+
+    function openAuthModal(defaultMode = 'login') {
+      setAuthModalMode(defaultMode);
+      document.getElementById('authModal')?.classList.remove('hidden');
+      syncPlanBadgesAndAccountUI();
+    }
+
+    function closeAuthModal() {
+      setDeskAuthError('');
+      document.getElementById('authModal')?.classList.add('hidden');
+    }
+
+    function openFullAccessModal() {
+      if (state.isLifetimeUnlocked) {
+        showBanner('Your account already has Membership Full active.');
+        return;
+      }
+      document.getElementById('fullAccessModal')?.classList.remove('hidden');
+      setTimeout(() => document.getElementById('deskCouponInput')?.focus(), 40);
+    }
+
+    function closeFullAccessModal() {
+      document.getElementById('fullAccessModal')?.classList.add('hidden');
+    }
+
+    function applyDesktopWorkspace(ws) {
+      if (!ws) return;
+      if (Array.isArray(ws.positions)) state.positions = ws.positions.map(p => ({ ...p }));
+      if (Array.isArray(ws.bills)) state.bills = ws.bills.map(b => ({ ...b }));
+      if (Array.isArray(ws.supportTickets)) state.supportTickets = ws.supportTickets.map(t => ({ ...t }));
+    }
+
+    async function persistDesktopWorkspace() {
+      if (!state.user) return;
+      try {
+        await fetch('/api/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            positions: state.positions,
+            bills: state.bills,
+            supportTickets: state.supportTickets
+          })
+        });
+      } catch (err) {
+        // Keep local UI responsive
+      }
+    }
+
+    async function refreshDesktopSessionUser() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.user) {
+            state.user = data.user;
+            if (data.user.is_lifetime_unlocked) state.isLifetimeUnlocked = true;
+            applyDesktopWorkspace(data.workspace);
+            syncPlanBadgesAndAccountUI();
+            renderViews();
+          }
+        }
+        const supRes = await fetch('/api/support/tickets', { credentials: 'same-origin' });
+        if (supRes.ok) {
+          const supData = await supRes.json();
+          if (Array.isArray(supData.tickets) && supData.tickets.length > 0) {
+            state.supportTickets = supData.tickets;
+            renderSupportView();
+          }
+        }
+      } catch (err) {
+        // Keep guest session if unreachable
+      }
+    }
+
+    async function unlockLifetimePlan() {
+      showBanner('Connecting to Full Access checkout...');
+      try {
+        const res = await fetch('/api/checkout/create-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ source: 'desktop' })
+        });
+        const data = await res.json();
+        if (res.ok && data.url) {
+          window.location.href = data.url;
+          return;
+        }
+        showBanner(data.error || 'Could not start checkout right now.');
+      } catch (err) {
+        showBanner('Network error while starting checkout.');
+      }
+    }
+
+    async function redeemCouponCode(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) {
+        showBanner('Enter a coupon code to apply.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/coupon/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (res.ok && data.unlocked) {
+          state.isLifetimeUnlocked = true;
+          if (data.user) state.user = data.user;
+          closeFullAccessModal();
+          syncPlanBadgesAndAccountUI();
+          renderViews();
+          showBanner(`Coupon "${code}" applied — Full Access unlocked!`);
+        } else {
+          showBanner(data.error || 'That coupon code could not be applied.');
+        }
+      } catch (err) {
+        showBanner('Network error applying coupon code.');
+      }
+    }
+
+    async function handleCheckoutReturnIfNeeded() {
+      const params = new URLSearchParams(window.location.search);
+      const checkoutStatus = params.get('checkout');
+      const sessionId = params.get('session_id');
+      if (!checkoutStatus) return;
+
+      if (checkoutStatus === 'cancel') {
+        showBanner('Checkout was canceled — your account remains on its current plan.');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      if (checkoutStatus === 'success' && sessionId) {
+        try {
+          const res = await fetch(`/api/checkout/verify?session_id=${encodeURIComponent(sessionId)}`, {
+            credentials: 'same-origin'
+          });
+          const data = await res.json();
+          if (res.ok && data.paid) {
+            state.isLifetimeUnlocked = true;
+            if (data.user) state.user = data.user;
+            syncPlanBadgesAndAccountUI();
+            renderViews();
+            showBanner('Payment verified — Lifetime ($15) is now unlocked!');
+          } else {
+            showBanner(data.error || 'Payment is still pending verification.');
+          }
+        } catch (err) {
+          showBanner('Unable to verify checkout session right now.');
+        } finally {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    }
+
+    function getTotalMonthlyDividend() {
+      return state.positions.reduce((sum, item) => sum + Math.max(0, Number(item.shares) || 0) * Math.max(0, Number(item.divPerShareMonth) || 0), 0);
+    }
+
+    function getTotalPortfolioValue() {
+      return state.positions.reduce((sum, item) => sum + Math.max(0, Number(item.shares) || 0) * Math.max(0, Number(item.price) || 0), 0);
+    }
+
+    function getTotalMonthlyBills() {
+      if (!canUseBills()) return 0;
+      return state.bills.reduce((sum, b) => sum + Math.max(0, Number(b.price) || 0), 0);
+    }
+
+    function getEstimatedAnnualYieldDecimal() {
+      const portVal = getTotalPortfolioValue();
+      const annualDiv = getTotalMonthlyDividend() * 12;
+      if (portVal <= 0 || annualDiv <= 0) return 0.045;
+      return Math.min(0.14, Math.max(0.015, annualDiv / portVal));
+    }
+
+    function computeProjectedMonthlyDividend() {
+      const baseMonthlyDiv = getTotalMonthlyDividend();
+      let balance = getTotalPortfolioValue();
+      const annualYield = getEstimatedAnnualYieldDecimal();
+      const monthlyYield = annualYield / 12;
+      const months = Math.max(1, (Number(state.horizonYears) || 5) * 12);
+      const deposit = Math.max(0, Number(state.monthlyDeposit) || 0);
+
+      if (balance <= 0 && deposit <= 0) return baseMonthlyDiv;
+      if (balance <= 0 && baseMonthlyDiv > 0) balance = (baseMonthlyDiv * 12) / annualYield;
+
+      for (let m = 0; m < months; m++) {
+        const monthlyIncome = balance * monthlyYield;
+        balance += deposit;
+        if (state.autoDrip) balance += monthlyIncome;
+      }
+      return balance * monthlyYield;
+    }
+
+    function estimateMonthsToFullBillCoverage() {
+      const totalBills = getTotalMonthlyBills();
+      if (totalBills <= 0) return '0 mos (no bills)';
+      const currentDiv = getTotalMonthlyDividend();
+      if (currentDiv >= totalBills) return 'Covered today (100%+)';
+
+      let balance = getTotalPortfolioValue();
+      const annualYield = getEstimatedAnnualYieldDecimal();
+      const monthlyYield = annualYield / 12;
+      const deposit = Math.max(0, Number(state.monthlyDeposit) || 0);
+
+      if (balance <= 0 && currentDiv > 0) balance = (currentDiv * 12) / annualYield;
+      if (balance <= 0 && deposit <= 0) return 'Add shares or deposit';
+
+      for (let m = 1; m <= 360; m++) {
+        const monthlyIncome = balance * monthlyYield;
+        balance += deposit;
+        if (state.autoDrip) balance += monthlyIncome;
+        if (balance * monthlyYield >= totalBills) {
+          const yrs = Math.floor(m / 12);
+          const remMos = m % 12;
+          if (yrs === 0) return `~${m} ${m === 1 ? 'mo' : 'mos'}`;
+          return remMos === 0 ? `~${yrs} ${yrs === 1 ? 'yr' : 'yrs'}` : `~${yrs}y ${remMos}m`;
+        }
+      }
+      return '30+ yrs';
+    }
+
+    function renderOverview() {
+      const monthlyDiv = getTotalMonthlyDividend();
+      const annualDiv = monthlyDiv * 12;
+      const portfolioVal = getTotalPortfolioValue();
+      const billsUnlocked = canUseBills();
+      const totalBills = getTotalMonthlyBills();
+      const netGap = monthlyDiv - totalBills;
+      const annualYieldPct = portfolioVal > 0 ? (annualDiv / portfolioVal) * 100 : 0;
+      const ratioPct = totalBills > 0 ? (monthlyDiv / totalBills) * 100 : 0;
+      const clampedBarPct = Math.max(0, Math.min(100, ratioPct));
+
+      let remainingPool = monthlyDiv;
+      const sortedBills = [...state.bills].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+      let coveredCount = 0;
+      sortedBills.forEach(b => {
+        const cost = Math.max(0, Number(b.price) || 0);
+        if (remainingPool >= cost && cost > 0) {
+          coveredCount += 1;
+          remainingPool -= cost;
+        }
+      });
+
+      const el = (id) => document.getElementById(id);
+      if (el('monthlyDividendTotal')) el('monthlyDividendTotal').textContent = formatCurrency(monthlyDiv);
+      if (el('annualDividendLabel')) el('annualDividendLabel').textContent = `Annual: ${formatCurrency(annualDiv)}`;
+      if (el('portfolioYieldLabel')) el('portfolioYieldLabel').textContent = `Yield: ${annualYieldPct.toFixed(2)}%`;
+      if (el('billCoverageRatio')) {
+        el('billCoverageRatio').textContent = billsUnlocked
+          ? `of ${formatCurrency(totalBills)} monthly bills (${ratioPct.toFixed(1)}%)`
+          : 'Bills locked on Free Plan (Full Access)';
+      }
+      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Portfolio: ${formatCurrency(portfolioVal)}`;
+      if (el('goalPercentLabel')) el('goalPercentLabel').textContent = billsUnlocked ? `${ratioPct.toFixed(1)}%` : 'Locked';
+      if (el('goalProgressBar')) el('goalProgressBar').style.width = billsUnlocked ? `${clampedBarPct}%` : '0%';
+      if (el('billsCoveredCountLabel')) {
+        el('billsCoveredCountLabel').textContent = billsUnlocked ? `${coveredCount} of ${state.bills.length} bills covered` : '1 dividend stock active';
+      }
+      if (el('monthlyDepositValue')) el('monthlyDepositValue').textContent = `${formatCurrency(state.monthlyDeposit).replace('.00', '')}/mo`;
+      if (el('horizonYearsValue')) el('horizonYearsValue').textContent = `${state.horizonYears} ${state.horizonYears === 1 ? 'Year' : 'Years'}`;
+      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = `${formatCurrency(computeProjectedMonthlyDividend())}/mo`;
+      if (el('projectedBillFreedomEta')) {
+        el('projectedBillFreedomEta').textContent = billsUnlocked
+          ? `Est. full bill coverage: ${estimateMonthsToFullBillCoverage()}`
+          : 'Unlock Full Access for bill payoff ETA';
+      }
+      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Portfolio: ${formatCurrency(portfolioVal)}`;
+      if (el('goalPercentLabel')) el('goalPercentLabel').textContent = billsUnlocked ? `${ratioPct.toFixed(1)}%` : 'Locked';
+      if (el('goalProgressBar')) el('goalProgressBar').style.width = billsUnlocked ? `${clampedBarPct}%` : '0%';
+      if (el('billsCoveredCountLabel')) {
+        el('billsCoveredCountLabel').textContent = billsUnlocked ? `${coveredCount} of ${state.bills.length} bills covered` : '1 dividend stock active';
+      }
+      if (el('monthlyDepositValue')) el('monthlyDepositValue').textContent = `${formatCurrency(state.monthlyDeposit).replace('.00', '')}/mo`;
+      if (el('horizonYearsValue')) el('horizonYearsValue').textContent = `${state.horizonYears} ${state.horizonYears === 1 ? 'Year' : 'Years'}`;
+      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = `${formatCurrency(computeProjectedMonthlyDividend())}/mo`;
+      if (el('projectedBillFreedomEta')) {
+        el('projectedBillFreedomEta').textContent = billsUnlocked
+          ? `Est. full bill coverage: ${estimateMonthsToFullBillCoverage()}`
+          : 'Unlock Bills ($15) for bill payoff ETA';
+      }
+      if (el('sidebarNetGap')) {
+        if (!billsUnlocked) {
+          el('sidebarNetGap').textContent = `${formatCurrency(monthlyDiv)}/mo`;
+          el('sidebarNetGap').className = 'text-emerald-300 font-semibold';
+        } else {
+          el('sidebarNetGap').textContent = netGap >= 0 ? `+${formatCurrency(netGap)}` : `-${formatCurrency(Math.abs(netGap))}`;
+          el('sidebarNetGap').className = netGap >= 0 ? 'text-emerald-400 font-semibold' : 'text-zinc-400';
+        }
+      }
+    }
+
+    function renderSearchDropdown(queryText) {
+      const dropdown = document.getElementById('stockSearchDropdown');
+      if (!dropdown) return;
+
+      const q = String(queryText || '').trim().toUpperCase();
+      const matches = CATALOG_STOCKS.filter(item => !q || item.symbol.includes(q) || item.name.toUpperCase().includes(q));
+      dropdown.innerHTML = '';
+
+      if (matches.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'px-3 py-2.5 text-xs text-zinc-500';
+        empty.textContent = q ? `No stock found matching "${q}".` : 'No matching stocks.';
+        dropdown.appendChild(empty);
+      } else {
+        matches.forEach(stock => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 text-xs hover:bg-zinc-900 flex items-center justify-between gap-2 border-b last:border-b-0 border-zinc-900';
+          btn.innerHTML = `
+            <div>
+              <div class="font-semibold text-white">${stock.symbol}</div>
+              <div class="text-[11px] text-zinc-400 truncate max-w-[175px]">${stock.name}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-emerald-300 font-medium">${formatCurrency(stock.price)}</div>
+              <div class="text-[10px] text-zinc-500">${formatCurrency(stock.divPerShareMonth)}/mo</div>
+            </div>
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addOrFocusPosition(stock.symbol, stock.name, stock.price, stock.divPerShareMonth);
+            const input = document.getElementById('stockSearchInput');
+            if (input) input.value = '';
+            closeSearchDropdown();
+          });
+          dropdown.appendChild(btn);
+        });
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    function closeSearchDropdown() {
+      document.getElementById('stockSearchDropdown')?.classList.add('hidden');
+      state.searchOpenedByClick = false;
+    }
+
+    async function addOrFocusPosition(tickerSymbol, customName, customPrice, customDivMo) {
+      const cleanSymbol = String(tickerSymbol || '').trim().toUpperCase();
+      if (!cleanSymbol) return;
+
+      if (state.positions.some(p => p.symbol === cleanSymbol)) {
+        showBanner(`${cleanSymbol} is already in your positions.`);
+        return;
+      }
+
+      if (!canUseMultipleStocks() && state.positions.length >= 1) {
+        showBanner('Free plan allows only 1 dividend stock. Remove your current stock or unlock Full Access for multiple stocks.');
+        return;
+      }
+
+      const catalogMatch = CATALOG_STOCKS.find(s => s.symbol === cleanSymbol);
+      let price = Number.isFinite(customPrice) ? customPrice : (catalogMatch ? catalogMatch.price : 50.00);
+      let divPerShareMonth = Number.isFinite(customDivMo) ? customDivMo : (catalogMatch ? catalogMatch.divPerShareMonth : 0.15);
+      let name = customName || (catalogMatch ? catalogMatch.name : `${cleanSymbol} Custom Equity`);
+      let quoteSource = 'catalog';
+
+      try {
+        const params = new URLSearchParams({
+          symbol: cleanSymbol,
+          fallbackPrice: String(price),
+          fallbackDivMo: String(divPerShareMonth)
+        });
+        const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
+        if (res.ok) {
+          const q = await res.json();
+          if (Number(q.price) > 0) price = Number(q.price);
+          if (Number(q.divPerShareMonth) >= 0) divPerShareMonth = Number(q.divPerShareMonth);
+          if (q.name) name = q.name;
+          quoteSource = q.source || 'live';
+        }
+      } catch (err) {
+        quoteSource = 'catalog';
+      }
+
+      state.positions.push({ symbol: cleanSymbol, name, price, divPerShareMonth, shares: 10 });
+      renderTickers();
+      renderOverview();
+      persistDesktopWorkspace();
+      showBanner(
+        quoteSource === 'live'
+          ? `Added ${cleanSymbol} with live market quote (${formatCurrency(price)}) — adjust Div/mo if needed.`
+          : `Added ${cleanSymbol} (${formatCurrency(price)}) — set exact shares and monthly dividend per share.`
+      );
+    }
+
+    function renderTickers() {
+      const container = document.getElementById('tickerListContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (state.positions.length === 0) {
+        container.className = 'flex-1 yf-subcard rounded-xl p-6 flex items-center justify-center text-center';
+        container.innerHTML = `
+          <div class="max-w-xs mx-auto py-6 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 space-y-1">
+            <div class="text-xs font-medium text-zinc-300">No positions selected yet</div>
+            <div class="text-[11px] text-zinc-500">Click the search box above to find a stock and enter your shares.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.className = 'flex-1 yf-subcard rounded-xl p-3 space-y-2.5 overflow-y-auto max-h-[320px]';
+
+      state.positions.forEach((pos, idx) => {
+        const sharesVal = Math.max(0, Number(pos.shares) || 0);
+        const priceVal = Math.max(0, Number(pos.price) || 0);
+        const divMoVal = Math.max(0, Number(pos.divPerShareMonth) || 0);
+
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-3 flex flex-col gap-2.5';
+
+        const topLine = document.createElement('div');
+        topLine.className = 'flex items-center justify-between gap-2';
+        topLine.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-white">${pos.symbol}</span>
+              <span class="text-[11px] text-emerald-400 font-medium">Quote: ${formatCurrency(priceVal)}</span>
+            </div>
+            <div class="text-[11px] text-zinc-500 truncate max-w-[260px]">${pos.name}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-semibold text-white">${formatCurrency(sharesVal * priceVal)}</div>
+            <div class="text-[11px] text-emerald-300">+${formatCurrency(sharesVal * divMoVal)}/mo</div>
+          </div>
+        `;
+
+        const controlsLine = document.createElement('div');
+        controlsLine.className = 'grid grid-cols-3 gap-2 items-end text-xs';
+
+        const sharesWrap = document.createElement('label');
+        sharesWrap.className = 'space-y-1';
+        sharesWrap.innerHTML = `<span class="block text-[10px] text-zinc-400">Exact Shares</span>`;
+        const sharesInput = document.createElement('input');
+        sharesInput.type = 'number';
+        sharesInput.step = 'any';
+        sharesInput.min = '0';
+        sharesInput.value = String(pos.shares);
+        sharesInput.className = 'w-full px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
+
+        const divWrap = document.createElement('label');
+        divWrap.className = 'space-y-1';
+        divWrap.innerHTML = `<span class="block text-[10px] text-zinc-400">Div/mo ($/sh)</span>`;
+        const divInput = document.createElement('input');
+        divInput.type = 'number';
+        divInput.step = '0.001';
+        divInput.min = '0';
+        divInput.value = String(pos.divPerShareMonth);
+        divInput.className = 'w-full px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
+
+        [sharesInput, divInput].forEach(inp => {
+          ['click', 'pointerdown', 'focus', 'focusin'].forEach(evtName => {
+            inp.addEventListener(evtName, (e) => {
+              e.stopPropagation();
+              closeSearchDropdown();
+            });
+          });
+        });
+
+        const refreshRowTotals = () => {
+          const curShares = Math.max(0, Number(state.positions[idx].shares) || 0);
+          const curDiv = Math.max(0, Number(state.positions[idx].divPerShareMonth) || 0);
+          const curPrice = Math.max(0, Number(state.positions[idx].price) || 0);
+          const subDiv = topLine.querySelector('.text-emerald-300');
+          const subVal = topLine.querySelector('.text-right .text-xs');
+          if (subDiv) subDiv.textContent = `+${formatCurrency(curShares * curDiv)}/mo`;
+          if (subVal) subVal.textContent = formatCurrency(curShares * curPrice);
+          renderOverview();
+          persistDesktopWorkspace();
+        };
+
+        sharesInput.addEventListener('input', (e) => {
+          e.stopPropagation();
+          const parsed = parseFloat(sharesInput.value);
+          state.positions[idx].shares = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          refreshRowTotals();
+        });
+
+        divInput.addEventListener('input', (e) => {
+          e.stopPropagation();
+          const parsed = parseFloat(divInput.value);
+          state.positions[idx].divPerShareMonth = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          refreshRowTotals();
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-zinc-400 hover:text-rose-300 border border-zinc-800 transition';
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.positions.splice(idx, 1);
+          renderTickers();
+          renderOverview();
+          persistDesktopWorkspace();
+        });
+
+        sharesWrap.appendChild(sharesInput);
+        divWrap.appendChild(divInput);
+        controlsLine.appendChild(sharesWrap);
+        controlsLine.appendChild(divWrap);
+        controlsLine.appendChild(removeBtn);
+
+        row.appendChild(topLine);
+        row.appendChild(controlsLine);
+        container.appendChild(row);
+      });
+    }
+
+    function renderBills() {
+      const lockedBox = document.getElementById('billsLockedOverlay');
+      const unlockedBox = document.getElementById('billsUnlockedContent');
+      if (!canUseBills()) {
+        lockedBox?.classList.remove('hidden');
+        unlockedBox?.classList.add('hidden');
+        return;
+      }
+      lockedBox?.classList.add('hidden');
+      unlockedBox?.classList.remove('hidden');
+
+      const container = document.getElementById('billsListContainer');
+      const totalLabel = document.getElementById('billsTotalLabel');
+      if (totalLabel) totalLabel.textContent = `${formatCurrency(getTotalMonthlyBills())}/mo`;
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (state.bills.length === 0) {
+        container.innerHTML = '<div class="text-xs text-zinc-500 text-center py-8">No monthly bills yet. Add one above.</div>';
+        return;
+      }
+
+      state.bills.forEach((bill, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-2.5 grid grid-cols-12 gap-2 items-center';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = bill.name;
+        nameInput.className = 'col-span-5 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
+        nameInput.addEventListener('input', () => {
+          state.bills[idx].name = nameInput.value;
+          persistDesktopWorkspace();
+        });
+
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.step = '0.01';
+        priceInput.min = '0';
+        priceInput.value = String(bill.price);
+        priceInput.className = 'col-span-3 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-emerald-300 font-medium border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
+        priceInput.addEventListener('input', () => {
+          const val = parseFloat(priceInput.value);
+          state.bills[idx].price = Number.isFinite(val) && val >= 0 ? val : 0;
+          if (totalLabel) totalLabel.textContent = `${formatCurrency(getTotalMonthlyBills())}/mo`;
+          renderOverview();
+          persistDesktopWorkspace();
+        });
+
+        const dueInput = document.createElement('input');
+        dueInput.type = 'text';
+        dueInput.value = bill.dueDate;
+        dueInput.className = 'col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-zinc-300 border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
+        dueInput.addEventListener('input', () => {
+          state.bills[idx].dueDate = dueInput.value;
+          persistDesktopWorkspace();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-zinc-400 hover:text-rose-300 border border-zinc-800 transition';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+          state.bills.splice(idx, 1);
+          renderBills();
+          renderOverview();
+          persistDesktopWorkspace();
+        });
+
+        card.appendChild(nameInput);
+        card.appendChild(priceInput);
+        card.appendChild(dueInput);
+        card.appendChild(delBtn);
+        container.appendChild(card);
+      });
+    }
+
+    function renderNewsView() {
+      const lockedBox = document.getElementById('newsLockedOverlay');
+      const unlockedBox = document.getElementById('newsUnlockedContent');
+      if (!canUseNews()) {
+        lockedBox?.classList.remove('hidden');
+        unlockedBox?.classList.add('hidden');
+        return;
+      }
+      lockedBox?.classList.add('hidden');
+      unlockedBox?.classList.remove('hidden');
+
+      const container = document.getElementById('newsFeedContainer');
+      const allBtn = document.getElementById('newsFilterAllBtn');
+      const mineBtn = document.getElementById('newsFilterMineBtn');
+      const summaryEl = document.getElementById('newsDeskSummary');
+
+      if (allBtn && mineBtn) {
+        if (state.newsFilterMineOnly) {
+          mineBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          allBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition';
+        } else {
+          allBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          mineBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition';
+        }
+      }
+
+      document.querySelectorAll('.news-cat-btn').forEach(btn => {
+        const cat = btn.getAttribute('data-news-cat');
+        btn.className = cat === state.newsCategory
+          ? 'news-cat-btn px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium'
+          : 'news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition';
+      });
+
+      if (!container) return;
+      container.innerHTML = '';
+
+      const heldSymbols = new Set(state.positions.map(p => p.symbol));
+      const stories = MARKET_NEWS_WIRE.filter(s => {
+        const catMatch = state.newsCategory === 'ALL' || s.tag === state.newsCategory;
+        const mineMatch = !state.newsFilterMineOnly || s.symbols.some(sym => heldSymbols.has(sym));
+        return catMatch && mineMatch;
+      });
+
+      if (summaryEl) {
+        const mineSuffix = state.newsFilterMineOnly ? ' • My Holdings Only' : '';
+        summaryEl.textContent = `${stories.length} ${stories.length === 1 ? 'dispatch' : 'dispatches'} • ${state.newsCategory === 'ALL' ? 'All Sectors' : state.newsCategory}${mineSuffix}`;
+      }
+
+      if (stories.length === 0) {
+        container.innerHTML = state.newsFilterMineOnly && heldSymbols.size === 0
+          ? '<div class="text-xs text-zinc-500 text-center py-8">Add a stock in Positions to filter news involving your holdings, or click All Wire.</div>'
+          : '<div class="text-xs text-zinc-500 text-center py-8">No wire dispatches match this filter yet.</div>';
+        return;
+      }
+
+      stories.forEach(story => {
+        const matchedHeld = story.symbols.filter(sym => heldSymbols.has(sym));
+        const scoreVal = Number(story.impactScore) || 75;
+        const isExpanded = state.expandedNewsId === story.id;
+        const card = document.createElement('article');
+        card.className = 'rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-3.5 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">${story.tag}</span>
+              <span class="px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800 text-[10px]">${story.impact}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold">Impact ${scoreVal}/100</span>
+            </div>
+            <span class="text-zinc-500 shrink-0">${story.readTime}</span>
+          </div>
+          <h3 class="text-xs font-semibold text-white leading-snug">${story.headline}</h3>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">${story.summary}</p>
+          ${isExpanded ? `<div class="rounded-lg bg-zinc-900/80 border border-zinc-800/80 p-2.5 text-[11px] text-zinc-300 leading-relaxed">${story.detail}</div>` : ''}
+          <div class="pt-1 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span>Tickers: ${story.symbols.join(', ')}</span>
+              ${matchedHeld.length > 0 ? `<span class="text-emerald-400 font-medium">• Your stock: ${matchedHeld.join(', ')}</span>` : ''}
+            </div>
+            <button type="button" data-news-id="${story.id}" class="news-read-btn text-emerald-300 hover:text-emerald-200 font-medium transition shrink-0">
+              ${isExpanded ? 'Hide brief' : 'Read desk brief'}
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.news-read-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-news-id');
+          state.expandedNewsId = state.expandedNewsId === id ? null : id;
+          renderNewsView();
+        });
+      });
+    }
+
+    function renderSupportView() {
+      const container = document.getElementById('supportTicketsContainer');
+      const countEl = document.getElementById('supportTicketCountLabel');
+      const badgeEl = document.getElementById('navSupportBadge');
+      const hintEl = document.getElementById('supportContactHint');
+
+      if (countEl) countEl.textContent = `${state.supportTickets.length} Logged`;
+      if (badgeEl) badgeEl.textContent = state.supportTickets.length > 0 ? `${state.supportTickets.length} Sent` : 'Help';
+      if (hintEl) {
+        hintEl.textContent = state.user
+          ? `Submitting as ${state.user.email} • Delivered to SQLite inbox`
+          : 'Submitting in Guest Mode • Delivered to SQLite inbox';
+      }
+
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (state.supportTickets.length === 0) {
+        container.innerHTML = '<div class="text-xs text-zinc-400 text-center py-6 space-y-1"><div>Nothing logged yet — we’d love to hear from you!</div><div class="text-[11px] text-zinc-500">Pick a quick-start prompt above or write your own note.</div></div>';
+        return;
+      }
+
+      state.supportTickets.forEach((ticket, idx) => {
+        const item = document.createElement('div');
+        item.className = 'rounded-lg bg-zinc-950/90 border border-zinc-800/90 p-2.5 space-y-1';
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-[10px]">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">${ticket.category}</span>
+              <span class="text-zinc-500">${ticket.createdAt} • ${ticket.author}</span>
+            </div>
+            <button type="button" data-ticket-idx="${idx}" class="delete-ticket-btn text-zinc-500 hover:text-rose-300 transition">Remove</button>
+          </div>
+          <div class="text-xs font-semibold text-white">${ticket.subject}</div>
+          <div class="text-[11px] text-zinc-400 leading-relaxed">${ticket.message}</div>
+        `;
+        container.appendChild(item);
+      });
+
+      container.querySelectorAll('.delete-ticket-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-ticket-idx'));
+          if (!Number.isNaN(i)) {
+            state.supportTickets.splice(i, 1);
+            renderSupportView();
+            persistDesktopWorkspace();
+          }
+        });
+      });
+    }
+
+    function renderViews() {
+      const views = {
+        overview: document.getElementById('view-overview'),
+        stack: document.getElementById('view-stack'),
+        bills: document.getElementById('view-bills'),
+        news: document.getElementById('view-news'),
+        support: document.getElementById('view-support')
+      };
+
+      Object.entries(views).forEach(([key, el]) => {
+        if (!el) return;
+        el.classList.toggle('hidden', key !== state.activeView);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const viewName = btn.getAttribute('data-view');
+        if (viewName === state.activeView) {
+          btn.classList.add('nav-btn-active');
+          btn.classList.remove('nav-btn-idle');
+        } else {
+          btn.classList.add('nav-btn-idle');
+          btn.classList.remove('nav-btn-active');
+        }
+      });
+
+      closeSearchDropdown();
+      syncPlanBadgesAndAccountUI();
+      renderOverview();
+      renderTickers();
+      renderBills();
+      renderNewsView();
+      renderSupportView();
+    }
+
+    async function tickLivePrices() {
+      if (!state.liveFeedEnabled || state.positions.length === 0) return;
+
+      const activeEl = document.activeElement;
+      const isEditingPositionInput =
+        activeEl &&
+        activeEl.closest &&
+        Boolean(activeEl.closest('#tickerListContainer')) &&
+        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+
+      let updatedAny = false;
+      for (const pos of state.positions) {
+        try {
+          const params = new URLSearchParams({
+            symbol: pos.symbol,
+            fallbackPrice: String(pos.price || 50),
+            fallbackDivMo: String(pos.divPerShareMonth || 0)
+          });
+          const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
+          if (res.ok) {
+            const q = await res.json();
+            if (Number(q.price) > 0 && Number(q.price) !== Number(pos.price)) {
+              pos.price = Number(q.price);
+              updatedAny = true;
+            }
+          }
+        } catch (err) {
+          // Keep existing quote on error
+        }
+      }
+
+      if (updatedAny && state.activeView === 'stack' && !isEditingPositionInput) renderTickers();
+      renderOverview();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetView = btn.getAttribute('data-view');
+          if (targetView) {
+            state.activeView = targetView;
+            renderViews();
+          }
+        });
+      });
+
+      document.getElementById('dismissBannerBtn')?.addEventListener('click', hideBanner);
+      document.getElementById('unlockLifetimeBtn')?.addEventListener('click', () => {
+        if (state.isLifetimeUnlocked) {
+          showBanner('Membership Full is already active on your account.');
+          return;
+        }
+        openFullAccessModal();
+      });
+      document.querySelectorAll('[data-action-unlock-pro]').forEach(btn => btn.addEventListener('click', openFullAccessModal));
+      document.getElementById('closeFullAccessModalBtn')?.addEventListener('click', closeFullAccessModal);
+      document.getElementById('confirmStripeCheckoutBtn')?.addEventListener('click', unlockLifetimePlan);
+
+      document.getElementById('deskCouponForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('deskCouponInput');
+        redeemCouponCode(inp ? inp.value : '');
+        if (inp) inp.value = '';
+      });
+
+      document.getElementById('openAuthModalBtn')?.addEventListener('click', () => {
+        openAuthModal(state.user ? 'login' : 'signup');
+      });
+      document.getElementById('closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
+      document.getElementById('authTabLoginBtn')?.addEventListener('click', () => setAuthModalMode('login'));
+      document.getElementById('authTabSignupBtn')?.addEventListener('click', () => setAuthModalMode('signup'));
+
+      const authForm = document.getElementById('authForm');
+      if (authForm) {
+        authForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          setDeskAuthError('');
+          const nameEl = document.getElementById('authNameInput');
+          const emailEl = document.getElementById('authEmailInput');
+          const passEl = document.getElementById('authPasswordInput');
+          const submitBtn = document.getElementById('authSubmitBtn');
+
+          const email = emailEl ? emailEl.value.trim() : '';
+          const password = passEl ? passEl.value : '';
+          const name = nameEl ? nameEl.value.trim() : '';
+
+          if (!email || !password) {
+            setDeskAuthError('Please enter your email and password.');
+            return;
+          }
+
+          const endpoint = state.authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+          const payload = state.authMode === 'signup' ? { name, email, password } : { email, password };
+
+          if (submitBtn) submitBtn.disabled = true;
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              setDeskAuthError(data.error || 'Authentication failed.');
+              return;
+            }
+
+            state.user = data.user;
+            if (data.user && data.user.is_lifetime_unlocked) state.isLifetimeUnlocked = true;
+            applyDesktopWorkspace(data.workspace);
+            if (passEl) passEl.value = '';
+            syncPlanBadgesAndAccountUI();
+            closeAuthModal();
+            renderViews();
+            showBanner(
+              state.authMode === 'signup'
+                ? `Account created for ${data.user.email} (Free Plan: 1 dividend stock).`
+                : `Signed in as ${data.user.email}.`
+            );
+          } catch (err) {
+            setDeskAuthError('Network error reaching the backend server.');
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        });
+      }
+
+      document.getElementById('signOutBtn')?.addEventListener('click', async () => {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch (err) {
+          // Clear session locally even if offline
+        }
+        state.user = null;
+        syncPlanBadgesAndAccountUI();
+        closeAuthModal();
+        renderViews();
+        showBanner('Signed out to Guest Mode.');
+      });
+
+      const liveBtn = document.getElementById('toggleLiveFeedBtn');
+      liveBtn?.addEventListener('click', () => {
+        state.liveFeedEnabled = !state.liveFeedEnabled;
+        liveBtn.textContent = state.liveFeedEnabled ? 'Live Feed: On' : 'Live Feed: Paused';
+      });
+
+      document.getElementById('monthlyDepositSlider')?.addEventListener('input', (e) => {
+        state.monthlyDeposit = Number(e.target.value) || 0;
+        renderOverview();
+      });
+
+      document.getElementById('horizonYearsSlider')?.addEventListener('input', (e) => {
+        state.horizonYears = Number(e.target.value) || 1;
+        renderOverview();
+      });
+
+      document.getElementById('dripToggle')?.addEventListener('change', (e) => {
+        state.autoDrip = Boolean(e.target.checked);
+        renderOverview();
+      });
+
+      const searchInput = document.getElementById('stockSearchInput');
+      searchInput?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.searchOpenedByClick = true;
+        renderSearchDropdown(searchInput.value);
+      });
+      searchInput?.addEventListener('input', () => {
+        if (state.searchOpenedByClick) renderSearchDropdown(searchInput.value);
+      });
+
+      document.addEventListener('click', (e) => {
+        const dropdownEl = document.getElementById('stockSearchDropdown');
+        if (!searchInput?.contains(e.target) && !dropdownEl?.contains(e.target)) {
+          closeSearchDropdown();
+        }
+      });
+
+      document.getElementById('addBillForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById('newBillName');
+        const priceEl = document.getElementById('newBillPrice');
+        const dueEl = document.getElementById('newBillDue');
+        const name = nameEl ? nameEl.value.trim() : '';
+        const price = priceEl ? parseFloat(priceEl.value) : 0;
+        const dueDate = dueEl ? dueEl.value.trim() : '1st';
+        if (!name) {
+          showBanner('Enter a bill name before adding.');
+          return;
+        }
+        state.bills.push({
+          id: `bill-${Date.now()}`,
+          name,
+          price: Number.isFinite(price) && price >= 0 ? price : 0,
+          dueDate: dueDate || '1st'
+        });
+        if (nameEl) nameEl.value = '';
+        if (priceEl) priceEl.value = '';
+        if (dueEl) dueEl.value = '';
+
+        renderBills();
+        renderOverview();
+        persistDesktopWorkspace();
+      });
+
+      document.getElementById('newsFilterAllBtn')?.addEventListener('click', () => {
+        state.newsFilterMineOnly = false;
+        renderNewsView();
+      });
+      document.getElementById('newsFilterMineBtn')?.addEventListener('click', () => {
+        state.newsFilterMineOnly = true;
+        renderNewsView();
+      });
+      document.querySelectorAll('.news-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.newsCategory = btn.getAttribute('data-news-cat') || 'ALL';
+          renderNewsView();
+        });
+      });
+
+      document.querySelectorAll('.support-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const parts = (btn.getAttribute('data-support-preset') || '').split('|');
+          const catEl = document.getElementById('supportCategorySelect');
+          const subjEl = document.getElementById('supportSubjectInput');
+          const msgEl = document.getElementById('supportMessageInput');
+          if (catEl && parts[0]) catEl.value = parts[0];
+          if (subjEl && parts[1]) subjEl.value = parts[1];
+          if (msgEl && parts[2]) {
+            msgEl.value = parts[2];
+            msgEl.focus();
+          }
+          showBanner('Prefilled a helpful template — edit any part and click Send Note.');
+        });
+      });
+
+      document.getElementById('supportTicketForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const catEl = document.getElementById('supportCategorySelect');
+        const subjEl = document.getElementById('supportSubjectInput');
+        const msgEl = document.getElementById('supportMessageInput');
+        const subject = subjEl ? subjEl.value.trim() : '';
+        const message = msgEl ? msgEl.value.trim() : '';
+        if (!subject || !message) {
+          showBanner('Please include both a subject and details.');
+          return;
+        }
+        const category = catEl ? catEl.value : 'Issue / Bug';
+        const createdAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const newTicket = {
+          id: `ticket-${Date.now()}`,
+          category,
+          subject,
+          message,
+          author: state.user ? state.user.email : 'Guest',
+          createdAt
+        };
+
+        state.supportTickets.unshift(newTicket);
+        if (subjEl) subjEl.value = '';
+        if (msgEl) msgEl.value = '';
+        renderSupportView();
+        persistDesktopWorkspace();
+
+        try {
+          const res = await fetch('/api/support/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ category, subject, message, source: 'desktop', createdAt })
+          });
+          if (res.ok) {
+            const saved = await res.json();
+            if (saved && saved.ticket) {
+              state.supportTickets[0] = saved.ticket;
+              renderSupportView();
+            }
+          }
+        } catch (err) {
+          // Already kept locally if offline
+        }
+
+        showBanner('Thanks! Your support note / suggestion has been delivered to the inbox.');
+      });
+
+      document.getElementById('copySupportTicketsBtn')?.addEventListener('click', () => {
+        if (state.supportTickets.length === 0) {
+          showBanner('No support tickets to copy yet.');
+          return;
+        }
+        const tempArea = document.createElement('textarea');
+        tempArea.value = JSON.stringify(state.supportTickets, null, 2);
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          showBanner('Support log copied to clipboard.');
+        } catch (err) {
+          showBanner('Unable to copy automatically.');
+        }
+        document.body.removeChild(tempArea);
+      });
+
+      document.getElementById('clearSupportTicketsBtn')?.addEventListener('click', () => {
+        state.supportTickets = [];
+        renderSupportView();
+        persistDesktopWorkspace();
+        showBanner('Cleared submitted support tickets.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncPlanBadgesAndAccountUI();
+      bindEvents();
+      renderViews();
+      refreshDesktopSessionUser();
+      handleCheckoutReturnIfNeeded();
+      if (livePriceTimer) clearInterval(livePriceTimer);
+      livePriceTimer = setInterval(tickLivePrices, 30000);
+    });
+  </script>
+</body>
+</html>
