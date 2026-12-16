@@ -8,9 +8,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlencode
-from flask import Flask, g, jsonify, render_template, request, session
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -43,6 +44,7 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("YIELDFRAME_SECRET_KEY") or os.urandom(32).hex()
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 
 
 def get_db() -> sqlite3.Connection:
@@ -326,6 +328,23 @@ def mark_user_lifetime_unlocked(user_id: int | None, customer_email: str | None 
 
 @app.route("/", methods=["GET"])
 def index():
+    """Launch signed-in users straight into /app unless ?landing=1 is requested."""
+    force_landing = (request.args.get("landing") or "").strip().lower() in ("1", "true", "yes")
+    if not force_landing and get_current_user() is not None:
+        return redirect(url_for("workspace_app"))
+    return render_template("landing.html")
+
+
+@app.route("/account", methods=["GET"])
+def account_page():
+    """Serve the YieldFrame sign-up and log-in page, or redirect signed-in users to /app."""
+    if get_current_user() is not None:
+        return redirect(url_for("workspace_app"))
+    return render_template("account.html")
+
+
+@app.route("/app", methods=["GET"])
+def workspace_app():
     """Serve mobile.html on phone browsers and desktop.html on larger screens."""
     template_name = "mobile.html" if is_mobile_request() else "desktop.html"
     return render_template(template_name)
@@ -360,7 +379,7 @@ def auth_me():
 
 @app.route("/api/auth/signup", methods=["POST"])
 def auth_signup():
-    """Create a new account in SQLite and sign the user into a session."""
+    """Create a new account in SQLite and sign the user into a persistent session."""
     payload = request.get_json(silent=True) or {}
     name = (payload.get("name") or "").strip()
     email = (payload.get("email") or "").strip().lower()
@@ -390,6 +409,7 @@ def auth_signup():
     user_id = cur.lastrowid
     ensure_workspace_row(user_id)
     session.clear()
+    session.permanent = True
     session["user_id"] = user_id
 
     user = db.execute(
@@ -401,7 +421,7 @@ def auth_signup():
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
-    """Authenticate an existing account and start a session."""
+    """Authenticate an existing account and start a persistent session."""
     payload = request.get_json(silent=True) or {}
     email = (payload.get("email") or "").strip().lower()
     password = payload.get("password") or ""
@@ -420,15 +440,23 @@ def auth_login():
 
     ensure_workspace_row(user["id"])
     session.clear()
+    session.permanent = True
     session["user_id"] = user["id"]
     return jsonify({"user": serialize_user(user), "workspace": serialize_workspace(user["id"])}), 200
 
 
 @app.route("/api/auth/logout", methods=["POST"])
 def auth_logout():
-    """Clear the active user session."""
+    """Clear the active user session and return the landing page redirect."""
     session.clear()
-    return jsonify({"ok": True}), 200
+    return jsonify({"ok": True, "redirect": url_for("index")}), 200
+
+
+@app.route("/logout", methods=["GET", "POST"])
+def logout_redirect():
+    """Clear the session and redirect directly to the landing page."""
+    session.clear()
+    return redirect(url_for("index"))
 
 
 @app.route("/api/state", methods=["GET", "PUT"])
@@ -728,6 +756,7 @@ def verify_checkout_session():
 
     updated_user = mark_user_lifetime_unlocked(target_user_id, customer_email)
     if updated_user is not None and session.get("user_id") != updated_user["id"]:
+        session.permanent = True
         session["user_id"] = updated_user["id"]
 
     db = get_db()

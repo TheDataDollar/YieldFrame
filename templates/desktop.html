@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YieldFrame — Dividend Bill Tracker (Desktop)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23090a0b' stroke='%231f2428' stroke-width='1.5'/%3E%3Cpath d='M18 17H25.5L32 28.5L28.2 35L18 17Z' fill='%23f4f4f5'/%3E%3Cpath d='M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -99,7 +100,217 @@
       color: #f4f4f5;
       background-color: #16191d;
     }
-  </style>
+
+    /* Overview only */
+    #view-overview { background: #080b0a; border-color: #202923; padding: 24px; gap: 14px; box-shadow: 0 18px 50px #0008; }
+    #view-overview .ov-heading, #view-overview .ov-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #view-overview h1 { font-size:24px; font-weight:600; letter-spacing:-.045em; }
+    #view-overview h2 { font-size:14px; font-weight:600; }
+    #view-overview .ov-kicker { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:#9ca9a2; }
+    #view-overview .ov-period, #view-overview .ov-muted { font-size:11px; color:#a1aaa5; }
+    #view-overview .ov-income { padding:20px; border:1px solid #26382f; border-radius:14px; background:radial-gradient(ellipse at 95% 0%,#123428 0%,transparent 65%),#0d1410; }
+    #view-overview .ov-total { font-size:clamp(32px,4vw,48px); line-height:1.2; font-weight:600; letter-spacing:-.05em; color:#e9fff4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    #view-overview .ov-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:15px; padding-top:12px; border-top:1px solid #ffffff12; font-size:12px; color:#d2ddd6; overflow-wrap:anywhere; }
+    #view-overview .ov-block { border:1px solid #242c27; border-radius:12px; background:#0d100f; padding:14px 16px; display:flex; flex-direction:column; gap:9px; }
+    #view-overview .ov-green, #view-overview .ov-projected { color:#6ee7b7; font-weight:600; font-variant-numeric:tabular-nums; }
+    #view-overview .ov-projected { font-size:25px; letter-spacing:-.035em; }
+    #view-overview .ov-toggle { display:flex; align-items:center; gap:6px; font-size:11px; white-space:nowrap; cursor:pointer; }
+    #view-overview .yf-goal-track { height:6px; }
+    #view-overview #ovChart { width:100%; height:86px; display:block; }
+    #view-overview input:focus-visible { outline:2px solid #6ee7b7; outline-offset:4px; }
+  
+    /* Executive navigation and coverage milestones */
+    aside.yf-card { background:#080b0a; border-color:#202923; }
+    .yf-nav-heading { color:#78847e; font-size:10px; text-transform:uppercase; letter-spacing:.13em; padding:8px 12px 12px; }
+    .nav-btn { position:relative; min-height:44px; border-radius:8px; border:1px solid transparent; }
+    .nav-btn-idle { background:transparent; border-color:transparent; color:#a1aaa5; }
+    .nav-btn-idle:hover { background:#121a16; }
+    .nav-btn-active { background:#13271e; border-color:transparent; color:#6ee7b7; }
+    .nav-btn-active::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:2px; background:#6ee7b7; border-radius:2px; }
+    .yf-nav-label { display:flex; align-items:center; gap:10px; font-size:13px; }
+    .yf-nav-label svg { width:17px; height:17px; flex:none; }
+    .nav-btn:focus-visible { outline:2px solid #6ee7b7; outline-offset:2px; }
+    #view-overview .yf-coverage { padding:17px 18px; background:linear-gradient(115deg,#101a15,#0d100f 75%); }
+    #view-overview .yf-coverage .ov-green { font-size:25px; letter-spacing:-.04em; }
+    .yf-coverage-message { color:#c7d5cd; font-size:12px; font-weight:500; }
+    #view-overview .yf-goal-track { height:15px; position:relative; border-radius:4px; background:#26302b; box-shadow:inset 0 1px 3px #0008; }
+    #view-overview .yf-goal-fill { border-radius:3px; background:linear-gradient(90deg,#16845e,#45d7a0); }
+    .yf-milestone-lines { position:absolute; inset:0; pointer-events:none; display:flex; justify-content:space-evenly; }
+    .yf-milestone-lines i { width:2px; background:#0d100f; }
+    .yf-milestones { display:flex; justify-content:space-between; color:#87968e; font-size:10px; font-variant-numeric:tabular-nums; }
+    .yf-coverage-detail { color:#c7d5cd; font-size:12px; }
+    .yf-coverage[data-complete="true"] { border-color:#398965 !important; }
+    .yf-coverage[data-locked="true"] .yf-goal-track { opacity:.45; }
+    @media(prefers-reduced-motion:reduce) { .yf-goal-fill,.nav-btn { transition:none; } }
+  
+/* Executive header controls */
+header #accountStatusLabel[hidden] { display:none !important; }
+header #accountStatusLabel { background:none; border:0; color:#a1a1aa; }
+header #toggleLiveFeedBtn, header #unlockLifetimeBtn, header #openAuthModalBtn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:36px; padding:0 13px; border-radius:6px; font-size:12px; font-weight:600; letter-spacing:.01em; white-space:nowrap; transition:background .18s,border-color .18s,color .18s; }
+header #toggleLiveFeedBtn { background:#0b100e; border:1px solid #26352e; color:#c9ded2; }
+header #toggleLiveFeedBtn::before { content:""; width:7px; height:7px; border-radius:50%; background:#34d399; box-shadow:0 0 8px #34d39955; }
+header #toggleLiveFeedBtn[aria-pressed="false"] { color:#a1a1aa; border-color:#33363a; }
+header #toggleLiveFeedBtn[aria-pressed="false"]::before { background:#a1a1aa; box-shadow:none; }
+header #toggleLiveFeedBtn:hover { background:#14201a; }
+header #unlockLifetimeBtn { background:#34d399; border:1px solid #54dfa9; color:#041b11; }
+header #unlockLifetimeBtn:not([aria-disabled="true"])::after { content:"↗"; font-size:15px; }
+header #unlockLifetimeBtn:not([aria-disabled="true"]):hover { background:#6ee7b7; }
+header #unlockLifetimeBtn[aria-disabled="true"] { background:#10241b; border-color:#28533e; color:#86efac; }
+header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✓"; }
+header #openAuthModalBtn { background:#111315; border:1px solid #303438; color:#e4e4e7; }
+header #openAuthModalBtn:hover { background:#202427; }
+header button:focus-visible { outline:2px solid #6ee7b7; outline-offset:3px; }
+
+
+/* Refined financial surfaces and active feed signal */
+#view-overview .ov-income { background:linear-gradient(112deg,#111714 0%,#101512 65%,#15221c 100%); border-color:#303d35; border-radius:8px; }
+#view-overview .ov-total { color:#edf3ef; }
+#view-overview .yf-coverage { background:#101412; border-color:#2c3530; border-radius:8px; }
+#view-overview .yf-goal-track { background:#262d29; border-radius:2px; box-shadow:inset 0 1px 2px #0005; }
+#view-overview .yf-goal-fill { border-radius:1px; background:linear-gradient(90deg,#27634e,#48866d); box-shadow:inset 0 1px 0 #ffffff26; }
+#view-overview .yf-milestone-lines i { width:1px; background:#101412; }
+#view-overview .yf-coverage .ov-green { color:#9bcbb5; }
+#view-overview #ovLine { stroke:#78ad96; }
+#view-overview #ovFill stop:first-child { stop-color:#548a72; stop-opacity:.17; }
+#view-overview #ovFill stop:last-child { stop-color:#548a72; }
+@keyframes yfFeedPulse { 0%,100% { box-shadow:0 0 0 0 #34d39965; } 60% { box-shadow:0 0 0 5px #34d39900; } }
+header #toggleLiveFeedBtn[aria-pressed="true"]::before { animation:yfFeedPulse 2s ease-out infinite; }
+header #toggleLiveFeedBtn[aria-pressed="false"]::before { animation:none; }
+@media (prefers-reduced-motion:reduce) { header #toggleLiveFeedBtn[aria-pressed="true"]::before { animation:none; } }
+
+
+/* Signature overview: obsidian, emerald and champagne */
+#view-overview { background:#090b0d; border-color:#22272b; gap:18px; }
+#view-overview .ov-income { position:relative; overflow:hidden; isolation:isolate; padding:24px; border:1px solid #35574b; border-radius:16px; background:radial-gradient(ellipse at 95% 0%,#174f3d 0%,transparent 62%),linear-gradient(120deg,#111b19,#0a1010); box-shadow:0 12px 32px #0005; }
+#view-overview .ov-income::before { content:''; position:absolute; z-index:-1; inset:0; pointer-events:none; background:repeating-linear-gradient(132deg,transparent 0 36px,#a9e9c909 37px,transparent 38px 65px); mask-image:linear-gradient(90deg,transparent 35%,black); }
+#view-overview .ov-income .ov-kicker { color:#b5d8c9; letter-spacing:.14em; }
+#view-overview .ov-total { color:#f5fff9; font-size:clamp(38px,5vw,58px); font-weight:650; letter-spacing:-.055em; }
+#view-overview .ov-metrics { gap:0; border-top:1px solid #b6e7d32b; padding-top:16px; margin-top:20px; }
+#view-overview .ov-metrics span { padding:0 12px; color:#d5e7df; font-size:12px; }
+#view-overview .ov-metrics span:first-child { padding-left:0; }
+#view-overview .ov-metrics span+span { border-left:1px solid #b6e7d32b; }
+#view-overview .yf-coverage { background:radial-gradient(ellipse at 100% 0%,#30281b 0%,transparent 65%),#111214; border:1px solid #40382a; border-radius:16px; padding:22px 24px; gap:12px; }
+#view-overview .yf-coverage h2 { font-size:19px; letter-spacing:-.03em; }
+#view-overview .yf-coverage .ov-green { color:#efd6a0; font-size:34px; font-weight:650; }
+#view-overview .yf-coverage-message { color:#e4d9c4; }
+#view-overview .yf-goal-track { height:12px; border-radius:3px; background:#29282a; box-shadow:none; overflow:hidden; }
+#view-overview .yf-goal-fill { border-radius:2px; background:linear-gradient(90deg,#96703e,#d8b477 65%,#f5dfb0); box-shadow:inset 0 1px 0 #fff5; }
+#view-overview .yf-milestone-lines i { background:#151518; width:2px; }
+#view-overview .yf-milestones { color:#b5aa97; }
+#view-overview .yf-coverage-detail { color:#e9d6b1; font-weight:500; }
+#view-overview .yf-coverage[data-complete="true"] { border-color:#d8b477 !important; box-shadow:0 0 25px #d8b47720; }
+#view-overview .ov-block:not(.yf-coverage) { background:#101417; border-color:#282f33; border-radius:16px; padding:20px 24px; }
+#view-overview .ov-projected { color:#a5e6cb; font-size:30px; }
+#view-overview #ovLine { stroke:#62d9ad; }
+#view-overview #ovFill stop:first-child { stop-color:#62d9ad; stop-opacity:.23; }
+#view-overview #ovFill stop:last-child { stop-color:#62d9ad; }
+@media(max-width:640px) { #view-overview { padding:14px; } #view-overview .ov-income,#view-overview .yf-coverage,#view-overview .ov-block:not(.yf-coverage) { padding:16px; } #view-overview .ov-metrics span { padding:0 6px; } }
+
+
+/* Signature Positions — scoped to this tab */
+#view-stack {background:#090b0d;border-color:#22272b;gap:18px;}
+#view-stack .pos-heading {flex-wrap:wrap;gap:14px;}
+#view-stack .pos-kicker {font-size:10px;letter-spacing:.15em;color:#a5b9af;font-weight:600;margin-bottom:5px;}
+#view-stack h2 {font-size:24px;letter-spacing:-.035em;}
+#view-stack #positionsSubtitle {line-height:1.6;max-width:390px;margin-top:4px;}
+#view-stack .pos-search {position:relative;flex:1;min-width:200px;max-width:290px;}
+#view-stack #stockSearchInput {padding:12px 12px 12px 36px;border-radius:7px;background:#111719;border-color:#35443d;font-size:12px;}
+#view-stack .pos-search-icon {position:absolute;left:12px;top:13px;width:16px;height:16px;color:#9bcbb5;pointer-events:none;}
+#view-stack #stockSearchDropdown {background:#101719;border-color:#35443d;border-radius:8px;}
+#view-stack .pos-summary {position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:16px;padding:23px;border:1px solid #35574b;border-radius:16px;background:radial-gradient(ellipse at 95% 0%,#174f3d 0%,transparent 65%),linear-gradient(120deg,#111b19,#0a1010);box-shadow:0 12px 32px #0005;}
+#view-stack .pos-summary::before {content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(132deg,transparent 0 36px,#a9e9c909 37px,transparent 38px 65px);}
+#view-stack .pos-summary > div+div {border-left:1px solid #b6e7d32b;padding-left:16px;}
+#view-stack .pos-summary small {display:block;color:#b5d8c9;font-size:10px;letter-spacing:.08em;text-transform:uppercase;}
+#view-stack .pos-summary strong {display:block;color:#f5fff9;font-size:clamp(17px,2.5vw,30px);letter-spacing:-.045em;font-weight:650;margin-top:7px;overflow-wrap:anywhere;}
+#view-stack #posIncome {color:#a5e6cb;}
+#view-stack #posCount {color:#efd6a0;}
+#view-stack .pos-list-heading {display:flex;align-items:center;justify-content:space-between;color:#dce4df;font-size:13px;font-weight:600;}
+#view-stack .pos-list-heading span {font-size:10px;color:#8d9a93;font-weight:400;}
+#view-stack #tickerListContainer {background:transparent;border:0;padding:0;max-height:440px;}
+#view-stack .pos-holding {background:linear-gradient(115deg,#141a1b,#101417);border:1px solid #303b38;border-radius:12px;padding:17px;gap:16px;}
+#view-stack .pos-holding:hover {border-color:#486253;}
+#view-stack .pos-holding .pos-symbol {font-size:17px;letter-spacing:-.025em;}
+#view-stack .pos-holding .pos-quote {color:#b5aa97;font-size:11px;}
+#view-stack .pos-holding .pos-value {font-size:19px;letter-spacing:-.035em;}
+#view-stack .pos-holding .text-emerald-300 {color:#a5e6cb;font-size:12px;}
+#view-stack .pos-controls {border-top:1px solid #303b38;padding-top:13px;gap:10px;}
+#view-stack .pos-controls input {background:#0b1012;border-color:#35413c;border-radius:6px;padding:9px;font-size:12px;}
+#view-stack .pos-controls button {background:#151719;border-color:#3b3b3b;border-radius:6px;padding:9px;}
+#view-stack .pos-empty {background:#101417;border:1px dashed #3a4c43;padding:30px 20px;border-radius:12px;max-width:100%;width:100%;}
+#view-stack .pos-empty svg {width:30px;height:30px;margin:0 auto 12px;color:#efd6a0;}
+@media(max-width:640px) { #view-stack {padding:14px;} #view-stack .pos-summary {padding:15px;gap:8px;grid-template-columns:1fr 1fr;} #view-stack .pos-summary > div:first-child {grid-column:1/-1;} #view-stack .pos-summary > div:nth-child(2) {border-left:0;padding-left:0;} #view-stack .pos-summary strong {font-size:22px;} #view-stack .pos-search {max-width:none;} #view-stack .pos-holding {padding:12px;} }
+
+
+#view-bills {background:#090b0d;border:1px solid #28312e;gap:18px;}
+#view-bills .bill-kicker {font-size:10px;letter-spacing:.15em;font-weight:600;color:#b5bda9;margin-bottom:6px;}
+#view-bills .bill-heading h2 {font-size:25px;letter-spacing:-.04em;font-weight:650;color:#f4f6f5;margin-bottom:4px;}
+#view-bills .bill-summary {position:relative;isolation:isolate;overflow:hidden;padding:24px;border:1px solid #62543a;border-radius:14px;background:radial-gradient(ellipse at 100% 0%,#50412b 0%,transparent 68%),linear-gradient(120deg,#211e18,#111315);box-shadow:0 12px 30px #0004;}
+#view-bills .bill-summary::before {content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(132deg,transparent 0 36px,#f5dfb009 37px,transparent 38px 65px);pointer-events:none;}
+#view-bills .bill-summary .bill-kicker {color:#d2c19d;}
+#view-bills .bill-summary strong {display:block;font-size:clamp(28px,4vw,43px);font-weight:650;letter-spacing:-.045em;color:#f5dfb0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+#view-bills .bill-summary p {font-size:12px;color:#c4bba9;margin-top:5px;}
+#view-bills .bill-list-heading {display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#e0e7e3;gap:8px;}
+#view-bills .bill-list-heading span {font-size:10px;color:#98a39d;font-weight:400;}
+#view-bills #addBillForm {background:#111719;border:1px solid #35443d;padding:14px;border-radius:10px;}
+#view-bills input {min-width:0;background:#0b1012;border:1px solid #35413c;border-radius:6px;padding:10px;font-size:12px;color:#e7eeea;}
+#view-bills input:focus {outline:1px solid #86bca4;border-color:#86bca4;}
+#view-bills #addBillForm button {background:linear-gradient(120deg,#a5e6cb,#65b994);color:#09271b;border:1px solid #8bc9ac;border-radius:6px;font-weight:650;white-space:nowrap;}
+#view-bills #addBillForm button:hover {filter:brightness(1.1);}
+#view-bills #billsListContainer {background:transparent;border:0;padding:0;max-height:390px;}
+#view-bills .bill-row {background:linear-gradient(115deg,#141a1b,#101417);border:1px solid #303b38;border-radius:10px;padding:14px;gap:10px;}
+#view-bills .bill-row:hover {border-color:#486253;}
+#view-bills .bill-row input[type=number] {color:#efd6a0;font-variant-numeric:tabular-nums;}
+#view-bills .bill-row button {background:#151719;border:1px solid #3b3b3b;border-radius:6px;padding:10px;}
+#view-bills .bill-empty {border:1px dashed #3a4c43;border-radius:10px;padding:30px 16px;text-align:center;background:#101417;color:#a5b9af;font-size:12px;}
+#view-bills .bill-empty strong {display:block;color:#efd6a0;font-size:15px;margin-bottom:6px;}
+#view-bills #billsLockedOverlay {background:#101417;border:1px solid #35443d;}
+@media(max-width:640px) { #view-bills {padding:14px;} #view-bills #addBillForm > *, #view-bills .bill-row > * {grid-column:span 6/span 6;} #view-bills .bill-summary {padding:18px;} }
+
+
+#view-news, #view-support {background:#090b0d;border:1px solid #28312e;gap:18px;}
+.signature-desk-heading {padding:23px;flex-wrap:wrap;border:1px solid #426655;border-radius:14px;background:repeating-linear-gradient(132deg,transparent 0 36px,#c7ffdf09 37px,transparent 38px 65px),radial-gradient(ellipse at 100% 0%,#20523f,transparent 75%),#111719;}
+#view-support .signature-desk-heading {border-color:#62543a;background:repeating-linear-gradient(132deg,transparent 0 36px,#f5dfb009 37px,transparent 38px 65px),radial-gradient(ellipse at 100% 0%,#50412b,transparent 75%),#151515;}
+.signature-desk-heading h2 {font-size:25px;letter-spacing:-.04em;font-weight:650;color:#f4f6f5;margin:5px 0;}
+.signature-desk-heading p {color:#b5c4bc;font-size:12px;}
+.desk-kicker {font-size:10px;letter-spacing:.15em;font-weight:600;color:#b5d8c9;}
+#view-support .desk-kicker {color:#efd6a0;}
+#view-news button, #view-support button {border-radius:6px;transition:background .2s,border-color .2s,color .2s;}
+#view-news .news-cat-btn, #newsFilterAllBtn, #newsFilterMineBtn, #view-support .support-preset-btn {padding:8px 12px;font-size:11px;}
+#view-news button[class*="bg-emerald"], #view-support #supportTicketCountLabel {background:#20392e;color:#bcebd5;border-color:#527964;}
+#view-news .desk-disclosure {font-size:11px;color:#a6b0aa;}
+#view-news #newsFeedContainer {background:transparent;border:0;padding:0;max-height:520px;}
+#view-news article {background:linear-gradient(115deg,#151c1d,#101417);border:1px solid #303b38;border-radius:10px;padding:18px;}
+#view-news article:hover {border-color:#486253;}
+#view-news article h3 {font-size:16px;line-height:1.45;letter-spacing:-.015em;}
+#view-news article p {font-size:12px;color:#b4c0ba;}
+#view-news article span[class*="rounded-full"], #supportTicketsContainer span[class*="rounded-full"] {border-radius:4px;background:#24231e;color:#efd6a0;border-color:#51452f;}
+#view-news .news-read-btn {color:#a5e6cb;font-size:12px;padding:5px 0;}
+#view-support .yf-subcard, #view-news #newsLockedOverlay {background:#111719;border:1px solid #35443d;border-radius:10px;padding:18px;}
+#view-support input, #view-support select, #view-support textarea {background:#0b1012;border:1px solid #35413c;border-radius:6px;padding:11px;font-size:12px;color:#e7eeea;}
+#view-support label {font-size:11px;color:#b5c4bc;}
+#view-support input:focus, #view-support select:focus, #view-support textarea:focus {outline:1px solid #86bca4;border-color:#86bca4;}
+#view-support button[type=submit] {background:linear-gradient(120deg,#a5e6cb,#65b994);color:#09271b;border:1px solid #8bc9ac;font-weight:650;padding:10px 18px;}
+#view-support #supportTicketsContainer {max-height:300px;}
+#view-support #supportTicketsContainer > div {background:#101417;border-radius:8px;padding:12px;}
+@media(max-width:640px) { #view-news, #view-support {padding:14px;} .signature-desk-heading {padding:16px;} #supportTicketForm .grid > div {grid-column:span 12/span 12;} }
+
+
+/* Single premium membership indicator */
+header #lifetimeBadge[hidden], header #accountStatusLabel[hidden] { display:none !important; }
+header #unlockLifetimeBtn[aria-disabled="true"] { background:linear-gradient(115deg,#211c14,#352b1c); border-color:#77613c; color:#efd6a0; box-shadow:inset 0 1px 0 #ffffff0d; }
+header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-size:13px; }
+#view-account .signature-desk-heading {border-color:#62543a;background:repeating-linear-gradient(132deg,transparent 0 36px,#f5dfb009 37px,transparent 38px 65px),radial-gradient(ellipse at 100% 0%,#50412b,transparent 75%),#151515;}
+#view-account .desk-kicker {color:#efd6a0;}
+#view-account input, #view-account select, #view-account textarea {background:#0b1012;border:1px solid #35413c;border-radius:6px;padding:11px;font-size:12px;color:#e7eeea;}
+#view-account label {font-size:11px;color:#b5c4bc;}
+#view-account input:focus, #view-account select:focus, #view-account textarea:focus {outline:1px solid #86bca4;border-color:#86bca4;}
+#view-account button[type=submit] {background:linear-gradient(120deg,#a5e6cb,#65b994);color:#09271b;border:1px solid #8bc9ac;font-weight:650;padding:10px 18px;}
+#view-account #supportTicketsContainer {max-height:300px;}
+#view-account #supportTicketsContainer > div {background:#101417;border-radius:8px;padding:12px;}
+#view-account {background:#090b0d;border:1px solid #28312e;gap:18px;}
+#view-account .yf-subcard {background:#111719;border:1px solid #35443d;border-radius:10px;padding:18px;}
+#view-account #accountResetPassword {border-color:#62543a;color:#efd6a0;}
+</style>
 </head>
 <body class="bg-black text-zinc-100 antialiased">
   <div class="yf-ambient-bg" aria-hidden="true"></div>
@@ -108,22 +319,27 @@
     <!-- Top Header -->
     <header class="sticky top-0 z-20 -mx-6 px-6 py-3 bg-black/80 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between gap-4 mb-5">
       <div class="flex items-center gap-2.5">
-        <svg class="w-7 h-7 shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="#0d1412" stroke="rgba(52, 211, 153, 0.35)" stroke-width="1.5" />
-          <path d="M8.5 19.5L13.5 14.5L17 17.5L23.5 10.5" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M19.5 10.5H23.5V14.5" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="23.5" cy="10.5" r="1.75" fill="#a7f3d0" />
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="deskYfPro" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34d399" />
+              <stop offset="100%" stop-color="#059669" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#090a0b" stroke="#1f2428" stroke-width="1.5" />
+          <path d="M18 17H25.5L32 28.5L28.2 35L18 17Z" fill="#f4f4f5" />
+          <path d="M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z" fill="url(#deskYfPro)" />
         </svg>
-        <span class="text-base font-semibold tracking-tight text-white">YieldFrame</span>
+        <span class="text-base font-semibold tracking-[-0.03em] text-white">YieldFrame</span>
         <span id="lifetimeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">Free Plan (1 Stock)</span>
       </div>
 
       <div class="flex items-center gap-2">
-        <span id="accountStatusLabel" class="text-[11px] text-zinc-400 px-2 py-1 rounded-lg bg-zinc-950 border border-zinc-800/80">Guest Mode</span>
+        <span id="accountStatusLabel" class="text-[11px] text-zinc-400 px-2 py-1 rounded-lg bg-zinc-950 border border-zinc-800/80" hidden> </span>
         <button id="openAuthModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-200 border border-zinc-800 hover:bg-zinc-800 transition">
           Sign In / Up
         </button>
-        <button id="toggleLiveFeedBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-emerald-300 border border-emerald-500/25 hover:bg-zinc-800 transition">
+        <button id="toggleLiveFeedBtn" type="button" aria-pressed="true" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-emerald-300 border border-emerald-500/25 hover:bg-zinc-800 transition">
           Live Feed: On
         </button>
         <button id="unlockLifetimeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition">
@@ -235,122 +451,76 @@
     <div class="flex-1 grid grid-cols-12 gap-5 items-stretch">
       <aside class="col-span-3 yf-card rounded-2xl p-4 flex flex-col justify-between gap-4">
         <nav class="flex flex-col gap-1.5" aria-label="Workspace navigation">
+          <div class="yf-nav-heading">Workspace</div>
           <button type="button" data-view="overview" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
-            <span>Overview</span>
+            <span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</span>
             <span class="text-[10px] text-zinc-500">Goal &amp; DRIP</span>
           </button>
           <button type="button" data-view="stack" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
-            <span>Positions</span>
+            <span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>Positions</span>
             <span id="navPositionsBadge" class="text-[10px] text-amber-400/90">1 Max</span>
           </button>
           <button type="button" data-view="bills" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
-            <span>Bills</span>
+            <span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-6a3 3 0 0 0 0 6h6"/></svg>Bills</span>
             <span id="navBillsBadge" class="text-[10px] text-amber-400/90">Full Access</span>
           </button>
           <button type="button" data-view="news" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
-            <span>News</span>
+            <span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8 M8 11h8 M8 15h5"/></svg>News</span>
             <span id="navNewsBadge" class="text-[10px] text-amber-400/90">Full Access</span>
           </button>
           <button type="button" data-view="support" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2">
-            <span>Support</span>
+            <span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9H4l2-4a9 9 0 1 1 15-5Z"/></svg>Support</span>
             <span id="navSupportBadge" class="text-[10px] text-zinc-500">Help</span>
           </button>
+          <button type="button" data-view="account" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2"><span class="yf-nav-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Account</span><span class="text-[10px] text-zinc-500">Settings</span></button>
         </nav>
 
-        <div class="yf-subcard rounded-xl p-3 space-y-2 text-[11px]">
-          <div class="flex items-center justify-between text-zinc-300 font-medium">
-            <span id="sidebarTierLabel">Free Plan (1 Stock)</span>
-            <span id="sidebarNetGap" class="text-zinc-400">$0.00/mo</span>
-          </div>
-          <div id="sidebarPlanNote" class="text-zinc-500 leading-relaxed">Free tier tracks 1 dividend stock’s monthly income. Unlock Full Access for multiple stocks, Bills, and News.</div>
-        </div>
       </aside>
 
       <main class="col-span-9 flex-1 flex flex-col justify-center">
         <!-- OVERVIEW VIEW -->
-        <section id="view-overview" class="yf-card rounded-2xl p-7 flex flex-col justify-between min-h-[440px] gap-6">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">Monthly Dividend Income</span>
-              <div class="flex items-center gap-3 text-xs text-zinc-400">
-                <span id="annualDividendLabel">Annual: $0.00</span>
-                <span id="portfolioYieldLabel" class="text-emerald-400 font-medium">Yield: 0.00%</span>
-                <span id="livePortfolioValueLabel">Portfolio: $0.00</span>
-              </div>
-            </div>
-            <div class="flex items-baseline gap-3">
-              <span id="monthlyDividendTotal" class="text-4xl font-semibold tracking-tight text-white">$0.00</span>
-              <span id="billCoverageRatio" class="text-xs text-emerald-400 font-medium">of $0.00 monthly bills (0.0%)</span>
-            </div>
+        <section id="view-overview" class="yf-card rounded-2xl p-7 flex flex-col min-h-[440px] gap-4">
+          <div class="ov-heading"><div><div class="ov-kicker">YOUR CASH FLOW</div><h1>Portfolio overview</h1></div><span class="ov-period">Monthly view</span></div>
+          <div class="ov-income">
+            <div class="ov-kicker">Monthly dividend income</div>
+            <div id="monthlyDividendTotal" class="ov-total">$0.00</div>
+            <div id="billCoverageRatio" class="ov-muted">of $0.00 monthly bills (0.0%)</div>
+            <div class="ov-metrics"><span id="annualDividendLabel">Annual: $0.00</span><span id="livePortfolioValueLabel">Portfolio: $0.00</span><span id="portfolioYieldLabel">Yield: 0.00%</span></div>
           </div>
-
-          <div class="pt-3 pb-1 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-zinc-300 font-medium">Goal Progression</span>
-              <div class="flex items-center gap-3">
-                <span id="billsCoveredCountLabel" class="text-zinc-400">0 of 0 bills covered</span>
-                <span id="goalPercentLabel" class="text-emerald-400 font-semibold">0.0%</span>
-              </div>
-            </div>
-            <div class="yf-goal-track">
-              <div id="goalProgressBar" class="yf-goal-fill" style="width: 0%;"></div>
-            </div>
+          <div class="ov-block yf-coverage" id="yfCoverage">
+            <div class="ov-row"><h2>Goal</h2><span id="goalPercentLabel" class="ov-green">0.0%</span></div>
+            <div id="yfCoverageMessage" class="yf-coverage-message">Set your monthly bill target</div>
+            <div class="yf-goal-track" id="yfCoverageTrack" role="progressbar" aria-label="Monthly bill coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="goalProgressBar" class="yf-goal-fill" style="width:0%"></div><div class="yf-milestone-lines" aria-hidden="true"><i></i><i></i><i></i></div></div>
+            <div class="yf-milestones" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+            <div class="yf-coverage-detail" id="yfCoverageDetail"></div>
+            <div id="billsCoveredCountLabel" class="ov-muted">0 of 0 bills covered</div>
           </div>
-
-          <div class="yf-subcard rounded-xl p-4 space-y-3.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs font-semibold text-white">DRIP &amp; Monthly Deposit Snowball</div>
-                <div class="text-[11px] text-zinc-400">Projected monthly dividend income with automatic reinvestment</div>
-              </div>
-              <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-                <input id="dripToggle" type="checkbox" checked class="rounded accent-emerald-400 w-3.5 h-3.5" />
-                <span>Auto-DRIP</span>
-              </label>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div class="space-y-1.5">
-                <div class="flex justify-between text-[11px]">
-                  <span class="text-zinc-400">Monthly Deposit</span>
-                  <span id="monthlyDepositValue" class="text-zinc-200 font-medium">$250/mo</span>
-                </div>
-                <input id="monthlyDepositSlider" type="range" min="0" max="2500" step="25" value="250" class="yf-slider" />
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="flex justify-between text-[11px]">
-                  <span class="text-zinc-400">Horizon</span>
-                  <span id="horizonYearsValue" class="text-zinc-200 font-medium">5 Years</span>
-                </div>
-                <input id="horizonYearsSlider" type="range" min="1" max="30" step="1" value="5" class="yf-slider" />
-              </div>
-            </div>
-
-            <div class="pt-2 flex items-center justify-between gap-2 border-t border-white/5 text-xs">
-              <span class="text-zinc-400">Projected Monthly Dividend:</span>
-              <div class="flex items-center gap-3">
-                <span id="projectedBillFreedomEta" class="text-[11px] text-zinc-400">Est. bill coverage: --</span>
-                <span id="projectedMonthlyDividend" class="text-emerald-300 font-semibold">$0.00/mo</span>
-              </div>
-            </div>
+          <div class="ov-block">
+            <div class="ov-row"><div><h2>Dividend growth projection</h2><div class="ov-muted">DRIP &amp; monthly deposits</div></div><label class="ov-toggle"><input id="dripToggle" type="checkbox" checked class="accent-emerald-400" /> Auto-DRIP</label></div>
+            <div class="ov-row"><div><div class="ov-kicker">Projected monthly income</div><div id="projectedMonthlyDividend" class="ov-projected">$0.00/mo</div></div></div>
+            <svg id="ovChart" viewBox="0 0 600 100" role="img" aria-label="Projected monthly dividend income" preserveAspectRatio="none"><defs><linearGradient id="ovFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity=".23"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><path d="M0 25H600 M0 55H600 M0 85H600" stroke="#ffffff" stroke-opacity=".08" stroke-dasharray="4 5"/><path id="ovArea" fill="url(#ovFill)"/><path id="ovLine" fill="none" stroke="#34d399" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+            <div class="ov-row ov-muted"><span>Today</span><span id="ovEnd">Year 5</span></div>
+            <div class="grid grid-cols-2 gap-4"><div><div class="ov-row ov-muted"><span>Monthly deposit</span><span id="monthlyDepositValue">$250/mo</span></div><input id="monthlyDepositSlider" aria-label="Monthly deposit" type="range" min="0" max="2500" step="25" value="250" class="yf-slider" /></div><div><div class="ov-row ov-muted"><span>Horizon</span><span id="horizonYearsValue">5 Years</span></div><input id="horizonYearsSlider" aria-label="Projection horizon" type="range" min="1" max="30" step="1" value="5" class="yf-slider" /></div></div>
+            <div id="projectedBillFreedomEta" class="ov-muted">Est. bill coverage: --</div><div class="ov-muted" id="ovAssumption">Illustrative estimate, not guaranteed.</div>
           </div>
         </section>
 
         <!-- POSITIONS VIEW -->
         <section id="view-stack" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
-          <div class="flex items-center justify-between gap-3">
+          <div class="pos-heading flex items-center justify-between gap-3">
             <div>
+              <div class="pos-kicker">YOUR PORTFOLIO</div>
               <h2 class="text-sm font-semibold text-white">Positions</h2>
               <p id="positionsSubtitle" class="text-xs text-zinc-400">Free plan limit: 1 dividend stock at a time. Unlock Full Access for multiple stocks.</p>
             </div>
 
-            <div class="relative w-72">
+            <div class="pos-search">
+              <svg class="pos-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
               <input
                 id="stockSearchInput"
                 type="text"
                 autocomplete="off"
-                placeholder="Search full stock market (ticker or name)..."
+                placeholder="Search stocks by ticker or name"
                 class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
               />
               <div
@@ -360,19 +530,23 @@
             </div>
           </div>
 
+          <div class="pos-summary">
+            <div><small>Portfolio value</small><strong id="posValue">$0.00</strong></div>
+            <div><small>Monthly income</small><strong id="posIncome">$0.00</strong></div>
+            <div><small>Holdings</small><strong id="posCount">0</strong></div>
+          </div>
+          <div class="pos-list-heading">Your holdings <span>Edit shares and dividends below</span></div>
           <div id="tickerListContainer" class="flex-1 yf-subcard rounded-xl p-4 flex flex-col justify-center"></div>
         </section>
 
         <!-- BILLS VIEW -->
         <section id="view-bills" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="bill-heading">
             <div>
-              <h2 class="text-sm font-semibold text-white">Monthly Bills</h2>
-              <p class="text-xs text-zinc-400">Add, remove, or edit bill prices and due dates.</p>
+              <div class="bill-kicker">YOUR MONTHLY EXPENSES</div><h2>Monthly Bills</h2>
+              <p class="text-xs text-zinc-400">Manage recurring expenses and keep your monthly commitments in view.</p>
             </div>
-            <div class="text-xs text-zinc-300 font-medium">
-              Total: <span id="billsTotalLabel" class="text-white font-semibold">$0.00/mo</span>
-            </div>
+
           </div>
 
           <div id="billsLockedOverlay" class="hidden flex-1 yf-subcard rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3">
@@ -384,11 +558,13 @@
           </div>
 
           <div id="billsUnlockedContent" class="flex-1 flex flex-col gap-4">
+            <div class="bill-summary"><div class="bill-kicker">TOTAL MONTHLY BILLS</div><strong id="billsTotalLabel">$0.00/mo</strong><p>Your recurring monthly commitments</p></div>
+            <div class="bill-list-heading">Add a bill</div>
             <form id="addBillForm" class="grid grid-cols-12 gap-2.5 yf-subcard rounded-xl p-3">
               <input
                 id="newBillName"
                 type="text"
-                placeholder="Bill name (e.g. Electric)"
+                aria-label="Bill name" placeholder="Bill name"
                 class="col-span-5 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
               />
               <input
@@ -396,33 +572,34 @@
                 type="number"
                 step="0.01"
                 min="0"
-                placeholder="Price ($)"
+                aria-label="Monthly amount in dollars" placeholder="Amount ($)"
                 class="col-span-3 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
               />
               <input
                 id="newBillDue"
                 type="text"
-                placeholder="Due date (e.g. 15th)"
+                aria-label="Due date" placeholder="Due date"
                 class="col-span-2 px-3 py-2 rounded-lg text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60"
               />
               <button
                 type="submit"
                 class="col-span-2 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 transition"
               >
-                + Add
+                + Add Bill
               </button>
             </form>
 
+            <div class="bill-list-heading">Your bills <span>Edit amounts and due dates below</span></div>
             <div id="billsListContainer" class="flex-1 yf-subcard rounded-xl p-3 space-y-2.5 overflow-y-auto max-h-[290px]"></div>
           </div>
         </section>
 
         <!-- NEWS VIEW -->
         <section id="view-news" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="signature-desk-heading flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-white">Dividend News Desk</h2>
-              <p id="newsDeskSummary" class="text-xs text-zinc-400">Income market dispatches, payout commentary &amp; bill-coverage notes.</p>
+              <div class="desk-kicker">MARKET INTELLIGENCE</div><h2>Dividend News Desk</h2>
+              <p id="newsDeskSummary" class="text-xs text-zinc-400">Explore dividend insights and portfolio-related desk briefs.</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="newsFilterAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -443,6 +620,7 @@
           </div>
 
           <div id="newsUnlockedContent" class="flex-1 flex flex-col gap-3">
+            <p class="desk-disclosure">Curated in-app desk briefs · not a live news feed</p>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
               <button type="button" data-news-cat="ALL" class="news-cat-btn px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">All Sectors</button>
               <button type="button" data-news-cat="REITs & mREITs" class="news-cat-btn px-2 py-0.5 rounded-md bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">REITs &amp; mREITs</button>
@@ -457,10 +635,10 @@
 
         <!-- SUPPORT VIEW -->
         <section id="view-support" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="signature-desk-heading flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-white">We’re Here to Help — Support &amp; Suggestions</h2>
-              <p class="text-xs text-zinc-400">Spot a quirk, need help with a calculation, or have an idea for YieldFrame? Share it below.</p>
+              <div class="desk-kicker">CUSTOMER CARE</div><h2>How can we help?</h2>
+              <p class="text-xs text-zinc-400">Share feedback, request a ticker or get help with your account.</p>
             </div>
             <span id="supportTicketCountLabel" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">0 Logged</span>
           </div>
@@ -477,6 +655,8 @@
               <button type="button" data-support-preset="Billing / Account|Question About Free vs. Lifetime ($15)|I have a question about my session account or Lifetime ($15) features:" class="support-preset-btn px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-emerald-500/40 hover:text-emerald-200 transition">+ Account / $15 question</button>
             </div>
           </div>
+
+
 
           <form id="supportTicketForm" class="yf-subcard rounded-xl p-3.5 space-y-3">
             <div class="grid grid-cols-12 gap-2.5">
@@ -501,8 +681,8 @@
             </div>
 
             <div class="flex items-center justify-between gap-2">
-              <span id="supportContactHint" class="text-[11px] text-zinc-400">Delivered to SQLite support inbox</span>
-              <button type="submit" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 transition">Send Note</button>
+              <span id="supportContactHint" class="text-[11px] text-zinc-400">Support inbox</span>
+              <button type="submit" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 transition">Send message</button>
             </div>
           </form>
 
@@ -515,6 +695,31 @@
               </div>
             </div>
             <div id="supportTicketsContainer" class="space-y-2 overflow-y-auto max-h-[155px]"></div>
+          </div>
+        </section>
+        <section id="view-account" class="hidden yf-card rounded-2xl p-6 flex flex-col min-h-[440px] gap-4">
+          <div class="signature-desk-heading"><div class="desk-kicker">YOUR PERSONAL WORKSPACE</div><h2>Account Settings</h2><p class="text-xs text-zinc-400">Manage your personal information and account security.</p></div>
+          <div id="accountSettings" class="yf-subcard rounded-xl space-y-3">
+            <h3 class="text-sm font-semibold text-[#efd6a0]">Personal information</h3>
+            <p id="accountSettingsGuest" class="text-xs text-zinc-400">Sign in to manage your account.</p><button id="accountSignIn" type="button" class="px-3 py-2 border border-zinc-700 rounded-md text-xs">Sign in / up</button>
+            <div id="accountSettingsPrivate" class="hidden space-y-4">
+              <form id="profileSettingsForm" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label>Full name<input id="profileName" autocomplete="name" maxlength="120" class="block w-full mt-1" required></label>
+                  <label>New email address (optional)<input id="profileEmail" type="email" autocomplete="email" placeholder="Enter a new email" class="block w-full mt-1"></label>
+                  <label>Phone number (optional)<input id="profilePhone" type="tel" autocomplete="tel" maxlength="32" class="block w-full mt-1"></label>
+                  <label>Current password<input id="profilePassword" type="password" autocomplete="current-password" class="block w-full mt-1" required></label>
+                </div>
+                <p class="text-xs text-zinc-400">Email changes require verification of the new address.</p>
+                <button type="submit">Save changes</button>
+              </form>
+              <div class="border-t border-zinc-800 pt-3 space-y-2">
+                <h3 class="text-sm font-medium text-[#efd6a0]">Password &amp; security</h3>
+                <p class="text-xs text-zinc-400">Request a secure password reset link to your registered email.</p>
+                <button id="accountResetPassword" type="button" class="border border-zinc-700 px-3 py-2 text-xs text-zinc-200">Send password reset link</button>
+              </div>
+              <p id="accountSettingsStatus" role="status" aria-live="polite" class="text-xs text-zinc-300"></p>
+            </div>
           </div>
         </section>
       </main>
@@ -732,6 +937,13 @@
     }
 
     function syncPlanBadgesAndAccountUI() {
+      const accountPrivate = document.getElementById('accountSettingsPrivate');
+      const accountGuest = document.getElementById('accountSettingsGuest');
+      accountPrivate?.classList.toggle('hidden', !state.user);
+      accountGuest?.classList.toggle('hidden', !!state.user);
+      document.getElementById('accountSignIn')?.classList.toggle('hidden', !!state.user);
+      if (!state.user) document.getElementById('profileSettingsForm')?.reset();
+      else if (state.activeView === 'account' && document.getElementById('profileName').value === '') populateAccountSettings();
       const badge = document.getElementById('lifetimeBadge');
       const authBtn = document.getElementById('openAuthModalBtn');
       const statusLabel = document.getElementById('accountStatusLabel');
@@ -747,7 +959,8 @@
       const unlockHeaderBtn = document.getElementById('unlockLifetimeBtn');
 
       if (badge) {
-        badge.textContent = state.isLifetimeUnlocked ? 'Membership Full' : 'Free Plan (1 Stock)';
+        badge.hidden = state.isLifetimeUnlocked;
+        badge.textContent = state.isLifetimeUnlocked ? '' : 'Free Plan (1 Stock)';
         badge.className = state.isLifetimeUnlocked
           ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
           : 'text-[11px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800';
@@ -755,7 +968,7 @@
 
       if (unlockHeaderBtn) {
         if (state.isLifetimeUnlocked) {
-          unlockHeaderBtn.textContent = 'Membership Full';
+          unlockHeaderBtn.textContent = 'YieldFrame Premium';
           unlockHeaderBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 cursor-default';
           unlockHeaderBtn.setAttribute('aria-disabled', 'true');
         } else {
@@ -766,14 +979,14 @@
       }
 
       if (state.user) {
-        if (authBtn) authBtn.textContent = state.user.name || 'Account';
-        if (statusLabel) statusLabel.textContent = state.user.email;
+        if (authBtn) authBtn.textContent = state.user.name || 'My profile';
+        if (statusLabel) { statusLabel.textContent = ''; statusLabel.hidden = true; }
         if (signedBox) signedBox.classList.remove('hidden');
-        if (signedUserLabel) signedUserLabel.textContent = `Signed in as ${state.user.name || 'Member'}`;
-        if (signedEmailLabel) signedEmailLabel.textContent = state.user.email;
+        if (signedUserLabel) signedUserLabel.textContent = 'Welcome to your account';
+        if (signedEmailLabel) signedEmailLabel.textContent = ''; 
       } else {
         if (authBtn) authBtn.textContent = 'Sign In / Up';
-        if (statusLabel) statusLabel.textContent = 'Guest Mode';
+        if (statusLabel) { statusLabel.textContent = ''; statusLabel.hidden = true; }
         if (signedBox) signedBox.classList.add('hidden');
       }
 
@@ -791,13 +1004,13 @@
       }
       if (posSub) {
         posSub.textContent = canUseMultipleStocks()
-          ? 'Membership Full: search any stock to add multiple positions, shares, and monthly dividends.'
+          ? 'Search stocks to build your portfolio and track monthly dividends.'
           : 'Free plan limit: 1 dividend stock at a time. Unlock Full Access for multiple stocks.';
       }
-      if (tierLabel) tierLabel.textContent = state.isLifetimeUnlocked ? 'Membership Full' : 'Free Plan (1 Stock)';
+      if (tierLabel) tierLabel.textContent = state.isLifetimeUnlocked ? 'Monthly cash flow' : 'Free Plan (1 Stock)';
       if (planNote) {
         planNote.textContent = state.isLifetimeUnlocked
-          ? 'Membership Full active: unlimited dividend stocks, Bills tracking, and News desk.'
+          ? 'Track your dividend income and monthly commitments in one place.'
           : 'Free tier tracks 1 dividend stock’s monthly income. Unlock Full Access for multiple stocks, Bills, and News.';
       }
     }
@@ -848,7 +1061,7 @@
 
     function openFullAccessModal() {
       if (state.isLifetimeUnlocked) {
-        showBanner('Your account already has Membership Full active.');
+        showBanner('You already enjoy full access.');
         return;
       }
       document.getElementById('fullAccessModal')?.classList.remove('hidden');
@@ -1061,7 +1274,40 @@
       return '30+ yrs';
     }
 
+
+    function renderOverviewChart() {
+      const line = document.getElementById('ovLine');
+      if (!line) return;
+      const rate = getEstimatedAnnualYieldDecimal() / 12;
+      const base = getTotalMonthlyDividend();
+      let balance = getTotalPortfolioValue();
+      const deposit = Math.max(0, Number(state.monthlyDeposit) || 0);
+      const months = Math.max(1, (Number(state.horizonYears) || 5) * 12);
+      const values = [base];
+      if (balance <= 0 && base > 0 && deposit > 0) balance = base / rate;
+      for (let m = 0; m < months; m++) {
+        const income = balance * rate;
+        balance += deposit + (state.autoDrip ? income : 0);
+        values.push(getTotalPortfolioValue() <= 0 && deposit <= 0 ? base : balance * rate);
+      }
+      const max = Math.max(1, ...values);
+      const points = values.map((v,i) => `${i / months * 600},${92 - v / max * 82}`);
+      const path = 'M' + points.join(' L');
+      line.setAttribute('d', path);
+      document.getElementById('ovArea').setAttribute('d', path + ' L600,100 L0,100 Z');
+      document.getElementById('ovEnd').textContent = `Year ${state.horizonYears}`;
+      document.getElementById('ovChart').setAttribute('aria-label', `Estimated monthly dividend income from ${formatCurrency(base)} to ${formatCurrency(computeProjectedMonthlyDividend())}`);
+      document.getElementById('ovAssumption').textContent = `Illustrative estimate at ${(rate * 1200).toFixed(2)}% assumed annual yield; excludes taxes and price changes. Not guaranteed.`;
+    }
+
+    function renderPositionSummary() {
+      const values = {posValue: formatCurrency(getTotalPortfolioValue()), posIncome: formatCurrency(getTotalMonthlyDividend()), posCount: String(state.positions.length)};
+      Object.entries(values).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = value; });
+    }
+
     function renderOverview() {
+      renderPositionSummary();
+      renderOverviewChart();
       const monthlyDiv = getTotalMonthlyDividend();
       const annualDiv = monthlyDiv * 12;
       const portfolioVal = getTotalPortfolioValue();
@@ -1119,6 +1365,17 @@
         el('projectedBillFreedomEta').textContent = billsUnlocked
           ? `Est. full bill coverage: ${estimateMonthsToFullBillCoverage()}`
           : 'Unlock Bills ($15) for bill payoff ETA';
+      }
+      const coverage = el('yfCoverage');
+      if (coverage) {
+        const hasGoal = billsUnlocked && totalBills > 0;
+        const complete = hasGoal && ratioPct >= 100;
+        coverage.dataset.complete = String(complete);
+        coverage.dataset.locked = String(!billsUnlocked);
+        el('yfCoverageTrack').setAttribute('aria-valuenow', String(hasGoal ? clampedBarPct : 0));
+        el('yfCoverageTrack').setAttribute('aria-valuetext', !billsUnlocked ? 'Locked' : !hasGoal ? 'No monthly bills added' : `${ratioPct.toFixed(1)}% covered`);
+        el('yfCoverageMessage').textContent = !billsUnlocked ? 'Unlock bill coverage with Full Access' : !hasGoal ? 'Add monthly bills to set your goal' : complete ? 'Milestone achieved — monthly bills covered' : ratioPct >= 75 ? 'Your next milestone: full coverage' : ratioPct >= 50 ? 'Halfway to full coverage' : ratioPct >= 25 ? 'First milestone achieved' : 'Build toward your first milestone';
+        el('yfCoverageDetail').textContent = hasGoal ? (complete ? `${formatCurrency(Math.max(0, monthlyDiv-totalBills))}/mo above your bill target` : `${formatCurrency(Math.max(0,totalBills-monthlyDiv))}/mo remaining to full coverage`) : '';
       }
       if (el('sidebarNetGap')) {
         if (!billsUnlocked) {
@@ -1230,12 +1487,13 @@
       const container = document.getElementById('tickerListContainer');
       if (!container) return;
       container.innerHTML = '';
+      renderPositionSummary();
 
       if (state.positions.length === 0) {
         container.className = 'flex-1 yf-subcard rounded-xl p-6 flex items-center justify-center text-center';
         container.innerHTML = `
-          <div class="max-w-xs mx-auto py-6 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 space-y-1">
-            <div class="text-xs font-medium text-zinc-300">No positions selected yet</div>
+          <div class="pos-empty mx-auto space-y-2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><div class="text-sm font-medium text-zinc-200">Build your dividend portfolio</div>
             <div class="text-[11px] text-zinc-500">Click the search box above to find a stock and enter your shares.</div>
           </div>
         `;
@@ -1250,26 +1508,26 @@
         const divMoVal = Math.max(0, Number(pos.divPerShareMonth) || 0);
 
         const row = document.createElement('div');
-        row.className = 'rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-3 flex flex-col gap-2.5';
+        row.className = 'pos-holding rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-3 flex flex-col gap-2.5';
 
         const topLine = document.createElement('div');
         topLine.className = 'flex items-center justify-between gap-2';
         topLine.innerHTML = `
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-white">${pos.symbol}</span>
-              <span class="text-[11px] text-emerald-400 font-medium">Quote: ${formatCurrency(priceVal)}</span>
+              <span class="pos-symbol text-xs font-semibold text-white">${pos.symbol}</span>
+              <span class="pos-quote text-[11px] text-emerald-400 font-medium">Quote: ${formatCurrency(priceVal)}</span>
             </div>
             <div class="text-[11px] text-zinc-500 truncate max-w-[260px]">${pos.name}</div>
           </div>
           <div class="text-right">
-            <div class="text-xs font-semibold text-white">${formatCurrency(sharesVal * priceVal)}</div>
+            <div class="pos-value text-xs font-semibold text-white">${formatCurrency(sharesVal * priceVal)}</div>
             <div class="text-[11px] text-emerald-300">+${formatCurrency(sharesVal * divMoVal)}/mo</div>
           </div>
         `;
 
         const controlsLine = document.createElement('div');
-        controlsLine.className = 'grid grid-cols-3 gap-2 items-end text-xs';
+        controlsLine.className = 'pos-controls grid grid-cols-3 gap-2 items-end text-xs';
 
         const sharesWrap = document.createElement('label');
         sharesWrap.className = 'space-y-1';
@@ -1350,6 +1608,24 @@
       });
     }
 
+    let billCounterFrame = 0, billCounterValue = 0, billCounterTarget = null;
+    function updateBillCounter(label, amount) {
+      if (!label) return;
+      if (billCounterTarget === amount) return;
+      billCounterTarget = amount;
+      cancelAnimationFrame(billCounterFrame);
+      const start = billCounterValue;
+      const begin = performance.now();
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function tick(now) {
+        const t = reduced ? 1 : Math.min(1, (now - begin) / 550);
+        billCounterValue = t === 1 ? amount : start + (amount - start) * (1 - Math.pow(1-t, 3));
+        label.textContent = `${formatCurrency(billCounterValue)}/mo`;
+        if (t < 1) billCounterFrame = requestAnimationFrame(tick);
+      }
+      tick(begin);
+    }
+
     function renderBills() {
       const lockedBox = document.getElementById('billsLockedOverlay');
       const unlockedBox = document.getElementById('billsUnlockedContent');
@@ -1363,21 +1639,22 @@
 
       const container = document.getElementById('billsListContainer');
       const totalLabel = document.getElementById('billsTotalLabel');
-      if (totalLabel) totalLabel.textContent = `${formatCurrency(getTotalMonthlyBills())}/mo`;
+      updateBillCounter(totalLabel, getTotalMonthlyBills());
       if (!container) return;
       container.innerHTML = '';
 
       if (state.bills.length === 0) {
-        container.innerHTML = '<div class="text-xs text-zinc-500 text-center py-8">No monthly bills yet. Add one above.</div>';
+        container.innerHTML = '<div class="bill-empty"><strong>No monthly bills yet</strong>Add your first recurring expense to start tracking your monthly commitments.</div>';
         return;
       }
 
       state.bills.forEach((bill, idx) => {
         const card = document.createElement('div');
-        card.className = 'rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-2.5 grid grid-cols-12 gap-2 items-center';
+        card.className = 'bill-row rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-2.5 grid grid-cols-12 gap-2 items-center';
 
         const nameInput = document.createElement('input');
         nameInput.type = 'text';
+        nameInput.setAttribute('aria-label', 'Bill name');
         nameInput.value = bill.name;
         nameInput.className = 'col-span-5 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
         nameInput.addEventListener('input', () => {
@@ -1387,6 +1664,7 @@
 
         const priceInput = document.createElement('input');
         priceInput.type = 'number';
+        priceInput.setAttribute('aria-label', 'Monthly amount in dollars');
         priceInput.step = '0.01';
         priceInput.min = '0';
         priceInput.value = String(bill.price);
@@ -1394,13 +1672,14 @@
         priceInput.addEventListener('input', () => {
           const val = parseFloat(priceInput.value);
           state.bills[idx].price = Number.isFinite(val) && val >= 0 ? val : 0;
-          if (totalLabel) totalLabel.textContent = `${formatCurrency(getTotalMonthlyBills())}/mo`;
+          updateBillCounter(totalLabel, getTotalMonthlyBills());
           renderOverview();
           persistDesktopWorkspace();
         });
 
         const dueInput = document.createElement('input');
         dueInput.type = 'text';
+        dueInput.setAttribute('aria-label', 'Due date');
         dueInput.value = bill.dueDate;
         dueInput.className = 'col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-zinc-300 border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
         dueInput.addEventListener('input', () => {
@@ -1522,6 +1801,7 @@
       });
     }
 
+    function escapeSupportText(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c])); }
     function renderSupportView() {
       const container = document.getElementById('supportTicketsContainer');
       const countEl = document.getElementById('supportTicketCountLabel');
@@ -1532,8 +1812,8 @@
       if (badgeEl) badgeEl.textContent = state.supportTickets.length > 0 ? `${state.supportTickets.length} Sent` : 'Help';
       if (hintEl) {
         hintEl.textContent = state.user
-          ? `Submitting as ${state.user.email} • Delivered to SQLite inbox`
-          : 'Submitting in Guest Mode • Delivered to SQLite inbox';
+          ? 'Submitting from your account • Support inbox'
+          : 'Submitting without an account • Support inbox';
       }
 
       if (!container) return;
@@ -1550,13 +1830,13 @@
         item.innerHTML = `
           <div class="flex items-center justify-between gap-2 text-[10px]">
             <div class="flex items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">${ticket.category}</span>
-              <span class="text-zinc-500">${ticket.createdAt} • ${ticket.author}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 font-medium">${escapeSupportText(ticket.category)}</span>
+              <span class="text-zinc-500">${escapeSupportText(ticket.createdAt)}</span>
             </div>
             <button type="button" data-ticket-idx="${idx}" class="delete-ticket-btn text-zinc-500 hover:text-rose-300 transition">Remove</button>
           </div>
-          <div class="text-xs font-semibold text-white">${ticket.subject}</div>
-          <div class="text-[11px] text-zinc-400 leading-relaxed">${ticket.message}</div>
+          <div class="text-xs font-semibold text-white">${escapeSupportText(ticket.subject)}</div>
+          <div class="text-[11px] text-zinc-400 leading-relaxed">${escapeSupportText(ticket.message)}</div>
         `;
         container.appendChild(item);
       });
@@ -1579,7 +1859,8 @@
         stack: document.getElementById('view-stack'),
         bills: document.getElementById('view-bills'),
         news: document.getElementById('view-news'),
-        support: document.getElementById('view-support')
+        support: document.getElementById('view-support'),
+        account: document.getElementById('view-account')
       };
 
       Object.entries(views).forEach(([key, el]) => {
@@ -1600,6 +1881,7 @@
 
       closeSearchDropdown();
       syncPlanBadgesAndAccountUI();
+      if (state.activeView === 'account') populateAccountSettings();
       renderOverview();
       renderTickers();
       renderBills();
@@ -1656,7 +1938,7 @@
       document.getElementById('dismissBannerBtn')?.addEventListener('click', hideBanner);
       document.getElementById('unlockLifetimeBtn')?.addEventListener('click', () => {
         if (state.isLifetimeUnlocked) {
-          showBanner('Membership Full is already active on your account.');
+          showBanner('You already enjoy full access.');
           return;
         }
         openFullAccessModal();
@@ -1724,8 +2006,8 @@
             renderViews();
             showBanner(
               state.authMode === 'signup'
-                ? `Account created for ${data.user.email} (Free Plan: 1 dividend stock).`
-                : `Signed in as ${data.user.email}.`
+                ? 'Welcome to YieldFrame! Your account is ready.'
+                : 'Welcome back to YieldFrame!'
             );
           } catch (err) {
             setDeskAuthError('Network error reaching the backend server.');
@@ -1735,6 +2017,7 @@
         });
       }
 
+  <!-- ... existing code ... -->
       document.getElementById('signOutBtn')?.addEventListener('click', async () => {
         try {
           await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -1742,16 +2025,15 @@
           // Clear session locally even if offline
         }
         state.user = null;
-        syncPlanBadgesAndAccountUI();
-        closeAuthModal();
-        renderViews();
-        showBanner('Signed out to Guest Mode.');
+        window.location.replace('/?landing=1');
       });
+<!-- ... existing code ... -->
 
       const liveBtn = document.getElementById('toggleLiveFeedBtn');
       liveBtn?.addEventListener('click', () => {
         state.liveFeedEnabled = !state.liveFeedEnabled;
         liveBtn.textContent = state.liveFeedEnabled ? 'Live Feed: On' : 'Live Feed: Paused';
+        liveBtn.setAttribute('aria-pressed', String(state.liveFeedEnabled));
       });
 
       document.getElementById('monthlyDepositSlider')?.addEventListener('input', (e) => {
@@ -1928,6 +2210,46 @@
       if (livePriceTimer) clearInterval(livePriceTimer);
       livePriceTimer = setInterval(tickLivePrices, 30000);
     });
+
+    // Account settings require authenticated server endpoints; never store credentials locally.
+    function populateAccountSettings() {
+      if (!state.user) return;
+      document.getElementById('profileName').value = state.user.name || '';
+      document.getElementById('profilePhone').value = state.user.phone || '';
+      document.getElementById('profileEmail').value = '';
+      document.getElementById('profilePassword').value = '';
+    }
+    document.getElementById('accountSignIn').addEventListener('click', () => openAuthModal());
+    async function accountSettingsRequest(path, payload) {
+      const status = document.getElementById('accountSettingsStatus');
+      if (!state.user) return;
+      status.textContent = 'Submitting request…';
+      try {
+        const res = await fetch(path, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+        if ([404,405,501].includes(res.status)) { status.textContent = 'Account settings are not connected to the server yet.'; return; }
+        const data = await res.json();
+        if (!res.ok || data.success !== true) { status.textContent = data.error || 'Unable to complete this request.'; return; }
+        status.textContent = data.message || 'Request completed.';
+        if (data.user) { state.user = data.user; syncPlanBadgesAndAccountUI(); populateAccountSettings(); }
+      } catch (_) { status.textContent = 'Unable to reach account settings. Please try again later.'; }
+    }
+    document.getElementById('profileSettingsForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const btn = form.querySelector('button[type=submit]');
+      const password = document.getElementById('profilePassword');
+      btn.disabled = true;
+      try { await accountSettingsRequest('/api/auth/profile', {name:document.getElementById('profileName').value.trim(), email:document.getElementById('profileEmail').value.trim() || undefined, phone:document.getElementById('profilePhone').value.trim(), current_password:password.value}); }
+      finally { password.value = ''; btn.disabled = false; }
+    });
+    document.getElementById('accountResetPassword').addEventListener('click', async e => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try { await accountSettingsRequest('/api/auth/password-reset/request', {}); } finally { btn.disabled = false; }
+    });
+
   </script>
 </body>
 </html>
+
+
+

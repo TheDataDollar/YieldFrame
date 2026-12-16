@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>YieldFrame Mobile — Dividend Bill Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23090a0b' stroke='%231f2428' stroke-width='1.5'/%3E%3Cpath d='M18 17H25.5L32 28.5L28.2 35L18 17Z' fill='%23f4f4f5'/%3E%3Cpath d='M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -91,13 +92,18 @@
     <!-- Compact Mobile Header -->
     <header class="sticky top-0 z-20 px-4 py-3 bg-black/85 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <svg class="w-6 h-6 shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="#0d1412" stroke="rgba(52, 211, 153, 0.35)" stroke-width="1.5" />
-          <path d="M8.5 19.5L13.5 14.5L17 17.5L23.5 10.5" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M19.5 10.5H23.5V14.5" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="23.5" cy="10.5" r="1.75" fill="#a7f3d0" />
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="mobYfPro" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34d399" />
+              <stop offset="100%" stop-color="#059669" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#090a0b" stroke="#1f2428" stroke-width="1.5" />
+          <path d="M18 17H25.5L32 28.5L28.2 35L18 17Z" fill="#f4f4f5" />
+          <path d="M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z" fill="url(#mobYfPro)" />
         </svg>
-        <span class="text-sm font-semibold tracking-tight text-white truncate">YieldFrame</span>
+        <span class="text-sm font-semibold tracking-[-0.03em] text-white truncate">YieldFrame</span>
         <span id="mobPlanPill" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0">Free</span>
       </div>
 
@@ -1215,6 +1221,7 @@
         }
       });
 
+<!-- ... existing code ... -->
       document.getElementById('mobSignOutBtn')?.addEventListener('click', async () => {
         try {
           await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -1222,10 +1229,9 @@
           // Clear session locally even if offline
         }
         state.user = null;
-        accModal?.classList.add('hidden');
-        renderMobile();
-        showToast('Signed out');
+        window.location.replace('/?landing=1');
       });
+<!-- ... existing code ... -->
 
       document.getElementById('mobSupportForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
