@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>YieldFrame Mobile — Dividend Bill Tracker</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23090a0b' stroke='%231f2428' stroke-width='1.5'/%3E%3Cpath d='M18 17H25.5L32 28.5L28.2 35L18 17Z' fill='%23f4f4f5'/%3E%3Cpath d='M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -104,12 +104,12 @@
           <path d="M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z" fill="url(#mobYfPro)" />
         </svg>
         <span class="text-sm font-semibold tracking-[-0.03em] text-white truncate">YieldFrame</span>
-        <span id="mobPlanPill" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0">Free</span>
+        <span hidden id="mobPlanPill" class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0">Free</span>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
         <button id="mobUnlockBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-          Full Access
+          Premium
         </button>
         <button id="mobAccountOpenBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-900 text-zinc-200 border border-zinc-800">
           Account
@@ -120,7 +120,7 @@
     <!-- Non-blocking Toast Banner -->
     <div id="mobToast" class="hidden mx-4 mt-3 rounded-xl px-3 py-2 bg-emerald-950/75 border border-emerald-500/35 text-xs text-emerald-200 flex items-center justify-between gap-2">
       <span id="mobToastText"></span>
-      <button id="mobToastClose" type="button" class="text-emerald-300 font-medium text-[11px] shrink-0">OK</button>
+      <button id="toastClose" type="button" class="text-emerald-300 font-medium text-[11px] shrink-0">OK</button>
     </div>
 
     <!-- Main Mobile Screen Container -->
@@ -134,17 +134,17 @@
               <span id="mobAnnualLabel">Annual: $0.00</span>
             </div>
             <div id="mobMonthlyDivTotal" class="text-3xl font-semibold tracking-tight text-white">$0.00</div>
-            <div id="mobCoverageText" class="text-xs text-emerald-400 font-medium">Bills locked on Free Plan (Full Access)</div>
+            <div id="mobCoverageText" class="text-xs text-emerald-400 font-medium">Bills locked on Free Plan (Premium)</div>
           </div>
 
-          <div class="space-y-1.5 pt-1">
+          <div class="mob-gold rounded-xl p-3 space-y-1.5 pt-3">
             <div class="flex items-center justify-between text-xs">
               <span class="text-zinc-300 font-medium">Bill Coverage</span>
               <span id="mobCoveragePct" class="text-emerald-400 font-semibold">Locked</span>
             </div>
             <div class="mob-progress-track">
               <div id="mobCoverageBar" class="mob-progress-fill" style="width: 0%;"></div>
-            </div>
+            </div><div class="flex justify-between text-[10px] text-amber-200/70"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
@@ -200,7 +200,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-semibold text-white">Positions</h2>
-              <p id="mobPosLimitNote" class="text-[11px] text-zinc-400">Free plan: 1 stock max. Unlock Full Access for more.</p>
+              <p id="mobPosLimitNote" class="text-[11px] text-zinc-400">Free plan: 1 stock max. Unlock Premium for more.</p>
             </div>
             <button id="mobLiveToggleBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-emerald-300 border border-emerald-500/25">
               Live: On
@@ -219,20 +219,22 @@
           </div>
         </div>
 
+        <div class="mob-card mob-metal rounded-2xl p-4"><div class="mob-kicker">PORTFOLIO VALUE</div><div id="mobPositionSummary" class="text-3xl font-semibold mt-1">$0.00</div><div id="mobPositionIncome" class="text-xs text-emerald-300 mt-1"></div></div>
         <div id="mobPositionsList" class="space-y-2.5"></div>
       </section>
 
       <!-- 3. BILLS SCREEN -->
       <section id="mob-view-bills" class="hidden space-y-3.5">
         <div id="mobBillsLocked" class="hidden mob-card rounded-2xl p-5 text-center space-y-3">
-          <div class="text-sm font-semibold text-white">Bills Tracking (Full Access)</div>
-          <p class="text-xs text-zinc-400">Unlock Full Access to add recurring monthly bills and track bill coverage.</p>
+          <div class="text-sm font-semibold text-white">Bills Tracking (Premium)</div>
+          <p class="text-xs text-zinc-400">Unlock Premium to add recurring monthly bills and track bill coverage.</p>
           <button type="button" data-mob-unlock class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-            Full Access
+            Premium
           </button>
         </div>
 
         <div id="mobBillsUnlocked" class="space-y-3.5">
+          <div class="mob-card mob-gold rounded-2xl p-4"><div class="mob-kicker">MONTHLY BILL TOTAL</div><div id="mobBillHero" class="text-3xl font-semibold mt-1 text-amber-200">$0.00</div></div>
           <form id="mobAddBillForm" class="mob-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold text-white">Monthly Bills</h2>
@@ -268,9 +270,9 @@
             </div>
           </div>
           <div id="mobNewsLocked" class="hidden mob-subcard rounded-xl p-3.5 text-center space-y-2">
-            <div class="text-xs font-medium text-white">News Desk requires Full Access</div>
+            <div class="text-xs font-medium text-white">News Desk requires Premium</div>
             <button type="button" data-mob-unlock class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
-              Full Access
+              Premium
             </button>
           </div>
           <div id="mobNewsFeed" class="space-y-2"></div>
@@ -292,14 +294,28 @@
           <div id="mobSupportList" class="space-y-2 pt-1"></div>
         </div>
       </section>
+      <section id="mob-view-account" class="hidden space-y-3.5">
+        <div class="mob-card mob-gold rounded-2xl p-4"><div class="mob-kicker">YOUR PERSONAL WORKSPACE</div><h2>Account Settings</h2><p class="text-xs text-zinc-400">Manage your profile and security.</p></div>
+        <div id="mobProfileGuest" class="mob-card rounded-2xl p-4 text-sm">Sign in to manage your account. <button id="mobProfileLogin" class="block mt-3 mob-primary w-full p-3 rounded-xl">Sign in</button></div>
+        <div id="mobProfilePrivate" class="hidden space-y-3">
+          <form id="mobProfileForm" class="mob-card rounded-2xl p-4 space-y-3"><h2>Personal information</h2>
+          <label class="block text-xs">Full name<input id="mobProfileName" required autocomplete="name" class="w-full mt-1 p-3 rounded-lg" /></label>
+          <label class="block text-xs">New email (optional)<input id="mobProfileEmail" type="email" autocomplete="email" class="w-full mt-1 p-3 rounded-lg" /></label>
+          <label class="block text-xs">Phone number<input id="mobProfilePhone" type="tel" autocomplete="tel" class="w-full mt-1 p-3 rounded-lg" /></label>
+          <label class="block text-xs">Current password<input id="mobProfilePassword" required type="password" autocomplete="current-password" class="w-full mt-1 p-3 rounded-lg" /></label>
+          <button class="mob-primary w-full p-3 rounded-xl" type="submit">Save changes</button></form>
+          <div class="mob-card rounded-2xl p-4 space-y-3"><h2>Security</h2><button id="mobResetPassword" class="w-full p-3 rounded-xl border border-amber-700 text-amber-200">Send password reset link</button><button id="mobProfileLogout" class="w-full p-3 rounded-xl border border-zinc-700 text-rose-300">Sign out</button></div>
+          <p id="mobProfileStatus" role="status" class="text-xs text-zinc-300"></p>
+        </div>
+      </section>
     </main>
 
-    <!-- Full Access Sheet (Stripe + Coupon) -->
+    <!-- Premium Sheet (Stripe + Coupon) -->
     <div id="mobFullAccessModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end justify-center">
       <div class="mob-card w-full max-w-md rounded-t-3xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-semibold text-white">Unlock Full Access</h3>
+            <h3 class="text-sm font-semibold text-white">Unlock Premium</h3>
             <p class="text-[11px] text-zinc-400">Multiple stocks, monthly bills, and News desk.</p>
           </div>
           <button id="mobFullAccessCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 text-zinc-400 border border-zinc-800">Close</button>
@@ -336,7 +352,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-sm font-semibold text-white">YieldFrame Account</h3>
-            <p id="mobAccountSub" class="text-[11px] text-zinc-400">Guest session active</p>
+            <p id="mobAccountSub" class="text-[11px] text-zinc-400">Sign in to manage your account</p>
           </div>
           <button id="mobAccountCloseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 text-zinc-400 border border-zinc-800">Close</button>
         </div>
@@ -371,7 +387,7 @@
 
     <!-- Bottom Tab Bar -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-black/90 backdrop-blur-md border-t border-white/[0.08]" aria-label="Mobile tabs">
-      <div class="max-w-md mx-auto grid grid-cols-5 gap-1 px-1.5 py-2 text-[10px]">
+      <div class="max-w-md mx-auto grid grid-cols-6 gap-0.5 px-1.5 py-2 text-[10px]">
         <button id="mobTabOverview" type="button" data-mob-tab="overview" class="mob-nav-btn py-2 px-1 rounded-xl font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
           Overview
         </button>
@@ -387,6 +403,7 @@
         <button id="mobTabSupport" type="button" data-mob-tab="support" class="mob-nav-btn py-2 px-1 rounded-xl font-medium text-zinc-400">
           Support
         </button>
+        <button type="button" data-mob-tab="account" class="mob-nav-btn py-2 px-1 rounded-xl font-medium text-zinc-400">Account</button>
       </div>
     </nav>
   </div>
@@ -481,6 +498,7 @@
       autoDrip: true
     };
 
+    function esc(v) { return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function fmt(n) {
       const val = Number.isFinite(n) ? n : 0;
       return val.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -576,7 +594,7 @@
       const unlockBtn = document.getElementById('mobUnlockBtn');
 
       if (pill) {
-        pill.textContent = state.isLifetimeUnlocked ? 'Membership Full' : 'Free';
+        pill.textContent = state.isLifetimeUnlocked ? 'YieldFrame Premium' : 'Free';
         pill.className = state.isLifetimeUnlocked
           ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0'
           : 'text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0';
@@ -584,30 +602,30 @@
 
       if (unlockBtn) {
         if (state.isLifetimeUnlocked) {
-          unlockBtn.textContent = 'Membership Full';
+          unlockBtn.textContent = 'YieldFrame Premium';
           unlockBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 shrink-0';
         } else {
-          unlockBtn.textContent = 'Full Access';
+          unlockBtn.textContent = 'Premium';
           unlockBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0';
         }
       }
 
       if (state.user) {
-        if (accBtn) accBtn.textContent = state.user.name || 'Account';
-        if (sub) sub.textContent = `Signed in as ${state.user.email}`;
+        if (accBtn) accBtn.textContent = state.user.name || 'Member';
+        if (sub) sub.textContent = 'Manage your account';
         signedBanner?.classList.remove('hidden');
         if (signedName) signedName.textContent = state.user.name || 'Member';
         if (signedEmail) signedEmail.textContent = state.user.email;
       } else {
         if (accBtn) accBtn.textContent = 'Account';
-        if (sub) sub.textContent = 'Guest session active';
+        if (sub) sub.textContent = 'Sign in to manage your account';
         signedBanner?.classList.add('hidden');
       }
 
       if (limitNote) {
         limitNote.textContent = state.isLifetimeUnlocked
-          ? 'Membership Full active: add multiple stocks, shares & payouts.'
-          : 'Free plan: 1 stock max. Unlock Full Access for more.';
+          ? 'YieldFrame Premium active: add multiple stocks, shares & payouts.'
+          : 'Free plan: 1 stock max. Unlock Premium for more.';
       }
     }
 
@@ -619,6 +637,7 @@
       const pct = billsSum > 0 ? (mDiv / billsSum) * 100 : 0;
 
       const el = (id) => document.getElementById(id);
+      el('mobPositionSummary').textContent = fmt(port); el('mobPositionIncome').textContent = fmt(mDiv) + '/mo estimated income';
       if (el('mobMonthlyDivTotal')) el('mobMonthlyDivTotal').textContent = fmt(mDiv);
       if (el('mobAnnualLabel')) el('mobAnnualLabel').textContent = `Annual: ${fmt(mDiv * 12)}`;
       if (el('mobPortfolioVal')) el('mobPortfolioVal').textContent = fmt(port);
@@ -632,7 +651,7 @@
         if (el('mobCoveragePct')) el('mobCoveragePct').textContent = `${pct.toFixed(1)}%`;
         if (el('mobCoverageBar')) el('mobCoverageBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
       } else {
-        if (el('mobCoverageText')) el('mobCoverageText').textContent = 'Bills locked on Free Plan (Full Access)';
+        if (el('mobCoverageText')) el('mobCoverageText').textContent = 'Bills locked on Free Plan (Premium)';
         if (el('mobCoveragePct')) el('mobCoveragePct').textContent = 'Locked';
         if (el('mobCoverageBar')) el('mobCoverageBar').style.width = '0%';
       }
@@ -660,8 +679,8 @@
         top.className = 'flex items-center justify-between gap-2';
         top.innerHTML = `
           <div>
-            <div class="text-xs font-semibold text-white">${pos.symbol} <span class="text-emerald-400 font-normal">• ${fmt(price)}</span></div>
-            <div class="text-[11px] text-zinc-500">${pos.name}</div>
+            <div class="text-xs font-semibold text-white">${esc(pos.symbol)} <span class="text-emerald-400 font-normal">• ${fmt(price)}</span></div>
+            <div class="text-[11px] text-zinc-500">${esc(pos.name)}</div>
           </div>
           <div class="text-right">
             <div class="text-xs font-semibold text-emerald-300 mob-pos-income">+${fmt(shares * divMo)}/mo</div>
@@ -751,6 +770,7 @@
         billsUnlocked?.classList.add('hidden');
       }
 
+      document.getElementById('mobBillHero').textContent = fmt(totalBills());
       const billsTotalEl = document.getElementById('mobBillsTotal');
       if (billsTotalEl) billsTotalEl.textContent = `${fmt(totalBills())}/mo`;
 
@@ -762,8 +782,8 @@
           row.className = 'mob-card rounded-xl p-3 flex items-center justify-between gap-2 text-xs';
           row.innerHTML = `
             <div>
-              <div class="font-medium text-white">${b.name}</div>
-              <div class="text-[10px] text-zinc-500">Due: ${b.dueDate}</div>
+              <div class="font-medium text-white">${esc(b.name)}</div>
+              <div class="text-[10px] text-zinc-500">Due: ${esc(b.dueDate)}</div>
             </div>
             <div class="flex items-center gap-2.5">
               <span class="font-semibold text-emerald-300">${fmt(b.price)}</span>
@@ -828,11 +848,11 @@
         supList.innerHTML = state.supportTickets.map(t => `
           <div class="mob-subcard rounded-xl p-2.5 text-xs space-y-0.5">
             <div class="flex items-center justify-between gap-2 text-[10px] text-emerald-300">
-              <span>${t.category || 'Support Note'}</span>
-              <span class="text-zinc-500">${t.createdAt || ''}</span>
+              <span>${esc(t.category || 'Support Note')}</span>
+              <span class="text-zinc-500">${esc(t.createdAt || '')}</span>
             </div>
-            <div class="font-semibold text-white">${t.subject}</div>
-            <div class="text-[11px] text-zinc-400">${t.message}</div>
+            <div class="font-semibold text-white">${esc(t.subject)}</div>
+            <div class="text-[11px] text-zinc-400">${esc(t.message)}</div>
           </div>
         `).join('');
       }
@@ -840,11 +860,13 @@
 
     function renderMobile() {
       syncAccountHeader();
+      document.getElementById('mobProfileGuest').classList.toggle('hidden', !!state.user);
+      document.getElementById('mobProfilePrivate').classList.toggle('hidden', !state.user);
       renderOverviewOnly();
       renderPositionsList();
       renderBillsAndMore();
 
-      ['overview', 'positions', 'bills', 'news', 'support'].forEach(name => {
+      ['overview', 'positions', 'bills', 'news', 'support', 'account'].forEach(name => {
         const sec = document.getElementById(`mob-view-${name}`);
         if (!sec) return;
         const shouldShow = state.tab === name;
@@ -882,7 +904,7 @@
     }
 
     async function unlockMobPro() {
-      showToast('Opening Full Access checkout...');
+      showToast('Opening Premium checkout...');
       try {
         const res = await fetch('/api/checkout/create-session', {
           method: 'POST',
@@ -903,7 +925,7 @@
 
     function openMobFullAccess() {
       if (state.isLifetimeUnlocked) {
-        showToast('Membership Full is already active!');
+        showToast('YieldFrame Premium is already active!');
         return;
       }
       document.getElementById('mobFullAccessModal')?.classList.remove('hidden');
@@ -933,7 +955,7 @@
           if (data.user) state.user = data.user;
           closeMobFullAccess();
           renderMobile();
-          showToast('Coupon applied — Full Access unlocked!');
+          showToast('Coupon applied — Premium unlocked!');
         } else {
           showToast(data.error || 'Invalid coupon');
         }
@@ -983,7 +1005,7 @@
           const data = await res.json();
           if (data && data.user) {
             state.user = data.user;
-            if (data.user.is_lifetime_unlocked) state.isLifetimeUnlocked = true;
+            state.isLifetimeUnlocked = Boolean(data.user.is_lifetime_unlocked);
             applyWorkspaceData(data.workspace);
             renderMobile();
           }
@@ -1007,8 +1029,9 @@
       });
 
       const switchMobTab = (nextTab) => {
-        if (!['overview', 'positions', 'bills', 'news', 'support'].includes(nextTab)) return;
+        if (!['overview', 'positions', 'bills', 'news', 'support', 'account'].includes(nextTab)) return;
         state.tab = nextTab;
+        if(nextTab === 'account') { document.getElementById('mobProfileName').value = state.user?.name || ''; document.getElementById('mobProfilePhone').value = state.user?.phone || ''; }
         renderMobile();
         window.scrollTo({ top: 0, behavior: 'instant' });
       };
@@ -1074,7 +1097,7 @@
         const matches = CATALOG.filter(item => !q || item.symbol.includes(q) || item.name.toUpperCase().includes(q));
         resultsBox.innerHTML = '';
         if (matches.length === 0) {
-          resultsBox.innerHTML = `<div class="px-3 py-2.5 text-xs text-zinc-500">No match for "${q}".</div>`;
+          resultsBox.innerHTML = `<div class="px-3 py-2.5 text-xs text-zinc-500">No match for "${esc(q)}".</div>`;
         } else {
           matches.forEach(stock => {
             const row = document.createElement('button');
@@ -1092,7 +1115,7 @@
             `;
             row.addEventListener('click', async () => {
               if (!state.isLifetimeUnlocked && state.positions.length >= 1) {
-                showToast('Free plan allows 1 stock. Tap Full Access for multiple stocks.');
+                showToast('Free plan allows 1 stock. Tap Premium for multiple stocks.');
                 return;
               }
               if (state.positions.some(p => p.symbol === stock.symbol)) {
@@ -1137,7 +1160,7 @@
       document.getElementById('mobAddBillForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!state.isLifetimeUnlocked) {
-          showToast('Unlock Full Access to add monthly bills.');
+          showToast('Unlock Premium to add monthly bills.');
           return;
         }
         const nEl = document.getElementById('mobBillName');
@@ -1164,8 +1187,22 @@
         showToast(`Added ${name}`);
       });
 
+      async function profileRequest(path,payload) {
+        const status = document.getElementById('mobProfileStatus');
+        try { const res = await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+          const data = await res.json().catch(()=>({}));
+          if(!res.ok || data.success !== true) throw new Error(data.error || 'Account service is not available yet.');
+          if(data.user) { state.user = {...state.user,...data.user}; renderMobile(); }
+          status.textContent = data.message || 'Request completed.';
+        } catch(e) { status.textContent = e.message || 'Unable to complete request.'; }
+      }
+      document.getElementById('mobProfileForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),pw=document.getElementById('mobProfilePassword');b.disabled=true;try {await profileRequest('/api/auth/profile',{name:document.getElementById('mobProfileName').value.trim(),email:document.getElementById('mobProfileEmail').value.trim()||undefined,phone:document.getElementById('mobProfilePhone').value.trim(),current_password:pw.value});}finally{pw.value='';b.disabled=false;}});
+      document.getElementById('mobResetPassword').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{await profileRequest('/api/auth/password-reset/request',{});}finally{b.disabled=false;}});
+      document.getElementById('mobProfileLogin').addEventListener('click',()=>document.getElementById('mobAccountOpenBtn').click());
+      document.getElementById('mobProfileLogout').addEventListener('click',()=>document.getElementById('mobSignOutBtn').click());
       const accModal = document.getElementById('mobAccountModal');
       document.getElementById('mobAccountOpenBtn')?.addEventListener('click', () => {
+        if(state.user) { switchMobTab('account'); return; }
         setAuthError('');
         setMobAuthTab(state.user ? 'login' : 'signup');
         accModal?.classList.remove('hidden');
@@ -1207,7 +1244,7 @@
             return;
           }
           state.user = data.user;
-          if (data.user?.is_lifetime_unlocked) state.isLifetimeUnlocked = true;
+          state.isLifetimeUnlocked = Boolean(data.user?.is_lifetime_unlocked);
           applyWorkspaceData(data.workspace);
           const passInp = document.getElementById('mobAuthPassword');
           if (passInp) passInp.value = '';
@@ -1221,7 +1258,7 @@
         }
       });
 
-<!-- ... existing code ... -->
+
       document.getElementById('mobSignOutBtn')?.addEventListener('click', async () => {
         try {
           await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
@@ -1231,7 +1268,7 @@
         state.user = null;
         window.location.replace('/?landing=1');
       });
-<!-- ... existing code ... -->
+
 
       document.getElementById('mobSupportForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1299,3 +1336,4 @@
   </script>
 </body>
 </html>
+
