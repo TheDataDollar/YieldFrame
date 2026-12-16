@@ -1,3 +1,4 @@
+import secrets
 import hashlib
 import hmac
 import json
@@ -130,6 +131,11 @@ def init_db() -> None:
             )
             """
         )
+        db.execute("CREATE TABLE IF NOT EXISTS password_resets (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS recovery_limits (scope TEXT NOT NULL, created INTEGER NOT NULL)")
+        db.execute("CREATE INDEX IF NOT EXISTS recovery_limits_scope ON recovery_limits(scope, created)")
+        if "session_version" not in {r[1] for r in db.execute("PRAGMA table_info(users)")}:
+            db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
         db.commit()
 
 
@@ -168,10 +174,11 @@ def get_current_user() -> sqlite3.Row | None:
     if not user_id:
         return None
     db = get_db()
-    return db.execute(
-        "SELECT id, name, email, is_lifetime_unlocked FROM users WHERE id = ?",
-        (user_id,),
-    ).fetchone()
+    user = db.execute("SELECT id, name, email, is_lifetime_unlocked, session_version FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None or session.get("session_version", 0) != user["session_version"]:
+        session.clear()
+        return None
+    return user
 
 
 def _safe_json_list(raw_text: str | None) -> list:
@@ -431,7 +438,7 @@ def auth_login():
 
     db = get_db()
     user = db.execute(
-        "SELECT id, name, email, password_hash, is_lifetime_unlocked FROM users WHERE email = ?",
+        "SELECT id, name, email, password_hash, is_lifetime_unlocked, session_version FROM users WHERE email = ?",
         (email,),
     ).fetchone()
 
@@ -442,6 +449,7 @@ def auth_login():
     session.clear()
     session.permanent = True
     session["user_id"] = user["id"]
+    session["session_version"] = user["session_version"]
     return jsonify({"user": serialize_user(user), "workspace": serialize_workspace(user["id"])}), 200
 
 
@@ -751,13 +759,10 @@ def verify_checkout_session():
 
     current_user = get_current_user()
     ref_id_raw = str(session_obj.get("client_reference_id") or "").strip()
-    target_user_id = current_user["id"] if current_user is not None else (int(ref_id_raw) if ref_id_raw.isdigit() else None)
+    target_user_id = int(ref_id_raw) if ref_id_raw.isdigit() else None
     customer_email = ((session_obj.get("customer_details") or {}).get("email") or session_obj.get("customer_email") or "").strip().lower()
 
     updated_user = mark_user_lifetime_unlocked(target_user_id, customer_email)
-    if updated_user is not None and session.get("user_id") != updated_user["id"]:
-        session.permanent = True
-        session["user_id"] = updated_user["id"]
 
     db = get_db()
     db.execute(
@@ -770,7 +775,7 @@ def verify_checkout_session():
         {
             "paid": True,
             "unlocked": True,
-            "user": serialize_user(updated_user) if updated_user is not None else serialize_user(current_user),
+            "user": serialize_user(get_current_user()),
         }
     ), 200
 
@@ -876,6 +881,101 @@ def redeem_coupon_code():
     ), 200
 
 
+
+# Password recovery: no reset secrets are stored in plaintext.
+def recovery_limit(scope, limit, window):
+    db = get_db()
+    now = int(time.time())
+    db.execute("BEGIN IMMEDIATE")
+    db.execute("DELETE FROM recovery_limits WHERE created < ?", (now - 86400,))
+    count = db.execute("SELECT COUNT(*) FROM recovery_limits WHERE scope = ? AND created > ?", (scope, now-window)).fetchone()[0]
+    if count >= limit:
+        db.commit()
+        return False
+    db.execute("INSERT INTO recovery_limits VALUES (?, ?)", (scope, now))
+    db.commit()
+    return True
+
+
+def recovery_scope(kind, value):
+    return kind + ':' + hmac.new(app.secret_key.encode() if isinstance(app.secret_key, str) else app.secret_key, value.encode(), hashlib.sha256).hexdigest()
+
+
+def send_reset_email(email, token):
+    origin = os.environ.get("YIELDFRAME_PUBLIC_URL", "").rstrip("/")
+    link = origin + "/reset-password#token=" + token
+    body = {"from": os.environ["YIELDFRAME_RESET_FROM"], "to": [email], "subject": "Reset your YieldFrame password", "text": "Reset your YieldFrame password using this link (expires in 20 minutes):\n" + link + "\nIf you did not request this, ignore this email."}
+    req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), headers={"Authorization": "Bearer " + os.environ["RESEND_API_KEY"], "Content-Type": "application/json", "User-Agent": "YieldFrame/1.0"}, method="POST")
+    with urllib.request.urlopen(req, timeout=8) as response:
+        response.read()
+
+
+@app.route("/reset-password")
+def reset_password_page():
+    response = app.make_response(render_template("reset_password.html"))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.post("/api/auth/password-reset/request")
+def request_password_reset():
+    payload = request.get_json(silent=True)
+    payload = payload if isinstance(payload, dict) else {}
+    email = str(payload.get("email") or "").strip().lower()[:254]
+    if not email:
+        user = get_current_user()
+        email = user["email"] if user else ""
+    if not all(os.environ.get(k) for k in ("RESEND_API_KEY", "YIELDFRAME_RESET_FROM", "YIELDFRAME_PUBLIC_URL")) or not os.environ.get("YIELDFRAME_PUBLIC_URL", "").startswith("https://"):
+        return jsonify(error="Password recovery is temporarily unavailable."), 503
+    generic = {"success": True, "message": "If an account matches, a reset link will be sent. Check your inbox and spam folder."}
+    if not recovery_limit(recovery_scope("request-ip", request.remote_addr or "unknown"), 20, 3600):
+        return jsonify(error="Too many requests. Please try again later."), 429
+    if not recovery_limit(recovery_scope("email", email), 3, 3600):
+        return jsonify(generic)
+    db = get_db()
+    user = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    if user:
+        token = secrets.token_urlsafe(32)
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        db.execute("DELETE FROM password_resets WHERE expires <= ?", (int(time.time()),))
+        db.execute("INSERT INTO password_resets VALUES (?, ?, ?)", (digest, user["id"], int(time.time())+1200))
+        db.commit()
+        try:
+            send_reset_email(email, token)
+        except Exception:
+            db.execute("DELETE FROM password_resets WHERE token_hash = ?", (digest,))
+            db.commit()
+            app.logger.warning("Password reset delivery failed")
+    return jsonify(generic)
+
+
+@app.post("/api/auth/password-reset/confirm")
+def confirm_password_reset():
+    payload = request.get_json(silent=True)
+    payload = payload if isinstance(payload, dict) else {}
+    token, password = payload.get("token"), payload.get("password")
+    if not recovery_limit(recovery_scope("confirm-ip", request.remote_addr or "unknown"), 30, 3600):
+        return jsonify(error="Too many attempts. Try again later."), 429
+    if not isinstance(password, str) or not 12 <= len(password) <= 128:
+        return jsonify(error="Choose a password between 12 and 128 characters."), 400
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        return jsonify(error="Invalid or expired reset link."), 400
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    new_hash = hash_password(password)
+    db = get_db()
+    db.execute("BEGIN IMMEDIATE")
+    row = db.execute("SELECT user_id FROM password_resets WHERE token_hash = ? AND expires > ?", (digest, int(time.time()))).fetchone()
+    if not row:
+        db.rollback()
+        return jsonify(error="Invalid or expired reset link."), 400
+    db.execute("UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?", (new_hash, row["user_id"]))
+    db.execute("DELETE FROM password_resets WHERE user_id = ?", (row["user_id"],))
+    db.commit()
+    session.clear()
+    return jsonify(success=True, message="Password updated. Please sign in again.")
+
+
 init_db()
 
 
@@ -884,3 +984,6 @@ if __name__ == "__main__":
     port = int(os.environ.get("YIELDFRAME_PORT", "5000"))
     debug = os.environ.get("YIELDFRAME_DEBUG", "1").strip() in ("1", "true", "True")
     app.run(host=host, port=port, debug=debug)
+
+
+
