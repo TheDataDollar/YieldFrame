@@ -1,0 +1,43 @@
+<style>
+#yfWelcome{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:90dvh;overflow:auto;margin:auto;padding:28px;border:1px solid #355448;border-radius:22px;background:#101815;color:#f4f7f5;box-shadow:0 24px 100px #0009;font-family:inherit;text-align:left}
+#yfWelcome::backdrop{background:#050a08bb;backdrop-filter:blur(5px)}
+#yfWelcome *{box-sizing:border-box} #yfWelcome button{font:inherit;cursor:pointer} #yfWelcome button:focus-visible{outline:2px solid #e4c98b;outline-offset:3px} #yfWelcome button:disabled{opacity:.5;cursor:wait}
+#yfWelcome h2{font-size:26px;line-height:1.2;margin:18px 0 12px;font-weight:650} #yfWelcome p{font-size:14px;line-height:1.65;color:#b6c6bf;margin:0 0 16px} #yfWelcome .yf-w-primary{background:#10b981;color:#06281b;font-weight:700;border:0;border-radius:10px;padding:13px 18px;flex:1} #yfWelcome .yf-w-link{color:#b6c6bf;background:none;border:0;padding:10px} #yfWelcome .yf-w-row{display:flex;align-items:center;gap:10px} #yfWelcome .yf-w-note{border:1px solid #34483e;border-radius:12px;padding:14px;margin:18px 0;color:#e1d0a4;font-size:13px;line-height:1.6} #yfWelcome [hidden]{display:none!important}
+</style>
+<dialog id="yfWelcome" aria-labelledby="yfWelcomeTitle">
+  <div class="yf-w-row" style="justify-content:space-between">
+    <div class="yf-w-row"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#080b0a"/><path d="M18 17H25.5L32 28.5L28.2 35L18 17Z" fill="white"/><path d="M38.5 17H46L35.5 35.5V47H28.5V35.5L38.5 17Z" fill="#10b981"/></svg><strong>Yield<span style="color:#10b981">Frame</span></strong></div>
+    <button type="button" class="yf-w-link" id="yfWelcomeSkip">Skip</button>
+  </div>
+  <div id="yfWelcomeProgress" style="margin-top:24px;color:#d9c18b;font-size:12px;letter-spacing:.08em" aria-live="polite"></div>
+  <h2 id="yfWelcomeTitle" tabindex="-1"></h2>
+  <p id="yfWelcomeText"></p>
+  <div class="yf-w-note" id="yfWelcomeNote"></div>
+  <p id="yfWelcomeError" role="alert" hidden></p>
+  <div class="yf-w-row"><button type="button" class="yf-w-link" id="yfWelcomeBack">Back</button><button type="button" class="yf-w-primary" id="yfWelcomeNext">Continue</button></div>
+</dialog>
+<script>
+(()=>{
+ const dialog=document.getElementById('yfWelcome');
+ if(!dialog || typeof dialog.showModal!=='function') return;
+ const el=id=>document.getElementById(id);
+ const steps=[
+ ['Welcome to YieldFrame','Your dividends. Your bills. Your future. See how your dividend income could help cover everyday expenses.','Start with your own investments. You can skip this introduction at any time.'],
+ ['Build your portfolio','Open Positions or Dividend Stack, search for a ticker and enter your shares using the existing stock controls.','The free plan supports one stock. Premium unlocks additional positions.'],
+ ['Connect dividends to bills','The Bills section lets Premium members enter monthly expenses and compare them with estimated dividend income.','Dividend coverage is an estimate, not guaranteed income.'],
+ ['Make YieldFrame yours','Start with the free plan. If you need more positions and bill tracking, Premium is available for a one-time $15 payment.','No monthly subscription. You can explore the dashboard without purchasing.']
+ ];
+ let step=0,busy=false;
+ function render(){const s=steps[step];el('yfWelcomeProgress').textContent=`STEP ${step+1} OF ${steps.length}`;el('yfWelcomeTitle').textContent=s[0];el('yfWelcomeText').textContent=s[1];el('yfWelcomeNote').textContent=s[2];el('yfWelcomeBack').hidden=step===0;el('yfWelcomeNext').textContent=step===steps.length-1?'Add my first stock':'Continue';el('yfWelcomeTitle').focus();}
+ async function finish(go){if(busy)return;busy=true;const buttons=dialog.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);el('yfWelcomeError').hidden=true;try{const r=await fetch('/api/onboarding',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error();dialog.close();if(go){const nav=document.querySelector('[data-view="stack"], [data-mob-tab="positions"]');nav?.click();document.querySelector('#stockSearchInput, #mobStockSearch')?.focus();}}catch{el('yfWelcomeError').textContent='Could not save your progress. Please try again.';el('yfWelcomeError').hidden=false;}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
+ el('yfWelcomeBack').onclick=()=>{if(step>0){step--;render();}};
+ el('yfWelcomeNext').onclick=()=>{if(step<steps.length-1){step++;render();}else finish(true);};
+ el('yfWelcomeSkip').onclick=()=>finish(false);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false);});
+ async function check(){try{const r=await fetch('/api/onboarding',{credentials:'same-origin',cache:'no-store'});if(r.ok&&(await r.json()).pending){dialog.showModal();render();}}catch{}}
+ if(document.readyState==='complete')check();else window.addEventListener('load',check,{once:true});
+})();
+</script>
+
+
+

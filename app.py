@@ -177,6 +177,10 @@ def init_db() -> None:
         elif "session_version" not in {r[1] for r in db.execute("PRAGMA table_info(users)")}:
             db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
         db.execute("CREATE TABLE IF NOT EXISTS legal_acceptances (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, policy_version TEXT NOT NULL, accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, policy_version))")
+        if DATABASE_URL:
+            db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_done INTEGER NOT NULL DEFAULT 1")
+        elif "onboarding_done" not in {r[1] for r in db.execute("PRAGMA table_info(users)")}:
+            db.execute("ALTER TABLE users ADD COLUMN onboarding_done INTEGER NOT NULL DEFAULT 1")
         db.commit()
 
 
@@ -450,8 +454,8 @@ def auth_signup():
     try:
         cur = db.execute(
             """
-            INSERT INTO users (name, email, password_hash, is_lifetime_unlocked)
-            VALUES (?, ?, ?, 0) RETURNING id
+            INSERT INTO users (name, email, password_hash, is_lifetime_unlocked, onboarding_done)
+            VALUES (?, ?, ?, 0, 0) RETURNING id
             """,
             (display_name, email, password_hash),
         )
@@ -1090,6 +1094,20 @@ def legal_page():
     return render_template('legal.html', page=request.path[1:])
 
 
+@app.route("/api/onboarding", methods=["GET", "POST"])
+def onboarding_status():
+    user = get_current_user()
+    if user is None:
+        return jsonify(pending=False), 200 if request.method == "GET" else 401
+    db = get_db()
+    if request.method == "POST":
+        db.execute("UPDATE users SET onboarding_done = 1 WHERE id = ?", (user["id"],))
+        db.commit()
+        return jsonify(pending=False)
+    row = db.execute("SELECT onboarding_done FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return jsonify(pending=not bool(row["onboarding_done"]))
+
+
 init_db()
 
 
@@ -1098,6 +1116,9 @@ if __name__ == "__main__":
     port = int(os.environ.get("YIELDFRAME_PORT", "5000"))
     debug = os.environ.get("YIELDFRAME_DEBUG", "0").strip() in ("1", "true", "True")
     app.run(host=host, port=port, debug=debug and not os.environ.get("RENDER"))
+
+
+
 
 
 
