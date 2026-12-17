@@ -295,7 +295,8 @@
             </div>
           </div>
 
-          <button
+          <div id="yfLegalGroup" style="font-size:11px;color:#a1b2a8;line-height:1.6;margin:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input id="yfLegalAccept" type="checkbox" style="accent-color:#10b981;margin-top:4px"><span>I am 18 or older and agree to the <a href="/terms" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Terms</a> and <a href="/refunds" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Refund Policy</a>, and acknowledge the <a href="/privacy" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Privacy Policy</a> and <a href="/disclaimer" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Financial Disclaimer</a>.</span></label></div>
+<button
             id="accountSubmitBtn"
             type="submit"
             class="yf-join-btn w-full py-3 rounded-xl text-xs font-bold tracking-tight cursor-pointer disabled:opacity-60"
@@ -320,7 +321,7 @@
 
     <footer class="py-8 border-t border-white/[0.06] text-center text-[11px] text-zinc-500">
       YieldFrame &bull; Dividend Bill Tracker
-    </footer>
+    <nav aria-label="Legal policies" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px;font-size:12px;color:#a1b2a8"><a style="color:inherit" href="/privacy">Privacy</a><a style="color:inherit" href="/terms">Terms</a><a style="color:inherit" href="/disclaimer">Disclaimer</a><a style="color:inherit" href="/refunds">Refunds</a></nav></footer>
   </div>
 
   <script>
@@ -354,6 +355,8 @@
         function applyMode(nextMode) {
           if (submitBtn?.disabled) return;
           mode = nextMode === 'login' ? 'login' : 'signup';
+          document.getElementById('yfLegalGroup').style.display = mode === 'signup' ? '' : 'none';
+          document.getElementById('yfLegalAccept').checked = false;
           document.querySelector('.yf-card').dataset.mode = mode;
           tabSignup.setAttribute('aria-pressed', String(mode === 'signup'));
           tabLogin.setAttribute('aria-pressed', String(mode === 'login'));
@@ -400,8 +403,9 @@
             return;
           }
 
+          if (mode === 'signup' && !document.getElementById('yfLegalAccept').checked) { setStatus('Please confirm your age and accept the legal terms.', true); return; }
           const endpoint = mode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
-          const bodyPayload = mode === 'signup' ? { name, email, password } : { email, password };
+          const bodyPayload = mode === 'signup' ? { name, email, password, legalAccepted: true, legalVersion: "2026-12-16-v1" } : { email, password };
 
           if (submitBtn) submitBtn.disabled = true;
           try {

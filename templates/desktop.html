@@ -424,10 +424,11 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
             <label for="authPasswordInput" class="block text-[11px] text-zinc-400">Password</label>
             <input id="authPasswordInput" type="password" required maxlength="128" placeholder="•••••••• (12+ chars)" class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-950 text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-emerald-500/60" />
           </div>
-          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+          <div id="yfLegalGroup" style="font-size:11px;color:#a1b2a8;line-height:1.6;margin:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input id="yfLegalAccept" type="checkbox" style="accent-color:#10b981;margin-top:4px"><span>I am 18 or older and agree to the <a href="/terms" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Terms</a> and <a href="/refunds" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Refund Policy</a>, and acknowledge the <a href="/privacy" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Privacy Policy</a> and <a href="/disclaimer" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:underline">Financial Disclaimer</a>.</span></label></div>
+<button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
             Log In
           </button>
-        </form>
+        </form><nav aria-label="Legal policies" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px;font-size:12px;color:#a1b2a8"><a style="color:inherit" href="/privacy">Privacy</a><a style="color:inherit" href="/terms">Terms</a><a style="color:inherit" href="/disclaimer">Disclaimer</a><a style="color:inherit" href="/refunds">Refunds</a></nav>
 
         <div id="signedInAccountBox" class="hidden yf-subcard rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
           <div>
@@ -1029,6 +1030,8 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
 
     function setAuthModalMode(mode) {
       state.authMode = mode === 'signup' ? 'signup' : 'login';
+          document.getElementById('yfLegalGroup').style.display = state.authMode === 'signup' ? '' : 'none';
+          document.getElementById('yfLegalAccept').checked = false;
       setDeskAuthError('');
       const loginTab = document.getElementById('authTabLoginBtn');
       const signupTab = document.getElementById('authTabSignupBtn');
@@ -1124,13 +1127,14 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
     }
 
     async function unlockLifetimePlan() {
+      if (!window.confirm('Premium costs $15 USD once, with no subscription. Access lasts for the operating lifetime of YieldFrame. All sales final except where legally required. Review /terms and /refunds before continuing. Do you agree?')) return;
       showBanner('Connecting to Full Access checkout...');
       try {
         const res = await fetch('/api/checkout/create-session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
-          body: JSON.stringify({ source: 'desktop' })
+          body: JSON.stringify({ source: 'desktop', purchaseAccepted: true, legalVersion: '2026-12-16-v1' })
         });
         const data = await res.json();
         if (res.ok && data.url) {
@@ -1980,8 +1984,9 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
             return;
           }
 
+          if (state.authMode === 'signup' && !document.getElementById('yfLegalAccept').checked) { setDeskAuthError('Please confirm your age and accept the legal terms.'); return; }
           const endpoint = state.authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
-          const payload = state.authMode === 'signup' ? { name, email, password } : { email, password };
+          const payload = state.authMode === 'signup' ? { name, email, password, legalAccepted: true, legalVersion: "2026-12-16-v1" } : { email, password };
 
           if (submitBtn) submitBtn.disabled = true;
           try {

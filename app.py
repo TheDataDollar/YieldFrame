@@ -45,6 +45,7 @@ DB_PATH = Path(os.environ.get("YIELDFRAME_DB_PATH") or (BASE_DIR / "yieldframe.d
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
+LEGAL_VERSION = "2026-12-16-v1"
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("YIELDFRAME_SECRET_KEY") or os.urandom(32).hex()
 if os.environ.get("RENDER") and not os.environ.get("YIELDFRAME_SECRET_KEY"):
@@ -175,6 +176,7 @@ def init_db() -> None:
             db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0")
         elif "session_version" not in {r[1] for r in db.execute("PRAGMA table_info(users)")}:
             db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
+        db.execute("CREATE TABLE IF NOT EXISTS legal_acceptances (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, policy_version TEXT NOT NULL, accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, policy_version))")
         db.commit()
 
 
@@ -430,6 +432,8 @@ def auth_me():
 def auth_signup():
     """Create a new account in SQLite and sign the user into a persistent session."""
     payload = request.get_json(silent=True) or {}
+    if payload.get("legalAccepted") is not True or payload.get("legalVersion") != LEGAL_VERSION:
+        return jsonify(error="Confirm you are 18 or older and accept the current legal terms."), 400
     name = (payload.get("name") or "").strip()
     email = (payload.get("email") or "").strip().lower()
     password = payload.get("password") or ""
@@ -452,6 +456,7 @@ def auth_signup():
             (display_name, email, password_hash),
         )
         user_id = cur.fetchone()["id"]
+        db.execute("INSERT INTO legal_acceptances (user_id, policy_version) VALUES (?, ?)", (user_id, LEGAL_VERSION))
         db.commit()
     except (sqlite3.IntegrityError, psycopg.errors.UniqueViolation):
         db.rollback()
@@ -726,6 +731,8 @@ def create_checkout_session():
     if user is None:
         return jsonify(error="Sign in before purchasing Premium."), 401
     payload = request.get_json(silent=True) or {}
+    if payload.get("purchaseAccepted") is not True or payload.get("legalVersion") != LEGAL_VERSION:
+        return jsonify(error="Confirm the Premium purchase terms before checkout."), 400
     source_view = "mobile" if str(payload.get("source") or "").strip().lower() == "mobile" else "desktop"
 
     secret_key = get_stripe_secret_key()
@@ -1072,6 +1079,15 @@ def admin_dashboard():
     tickets = db.execute('SELECT id,author_email,subject,message,created_at FROM support_inbox ORDER BY id DESC LIMIT 50').fetchall()
     growth = db.execute('SELECT substr(created_at,1,10) AS day, COUNT(*) AS total FROM users GROUP BY substr(created_at,1,10) ORDER BY day DESC LIMIT 14').fetchall()
     return render_template('admin.html', counts=counts, sales=sales, customers=customers, tickets=tickets, growth=list(reversed(growth)), coupon_count=len(get_test_coupon_codes()))
+
+
+
+@app.get('/privacy')
+@app.get('/terms')
+@app.get('/disclaimer')
+@app.get('/refunds')
+def legal_page():
+    return render_template('legal.html', page=request.path[1:])
 
 
 init_db()
