@@ -1059,6 +1059,9 @@ def security_headers(response):
         response.headers['Cache-Control'] = 'no-store'
     if os.environ.get('RENDER'):
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
+    if request.path != "/" or response.status_code != 200:
+        if request.path not in ("/robots.txt", "/sitemap.xml", "/static/favicon.png", "/static/social-preview.png"):
+            response.headers["X-Robots-Tag"] = "noindex, follow"
     return response
 
 
@@ -1108,6 +1111,16 @@ def onboarding_status():
     return jsonify(pending=not bool(row["onboarding_done"]))
 
 
+@app.get("/robots.txt")
+def seo_robots():
+    return app.response_class("User-agent: *\nAllow: /\nSitemap: https://yieldframe.net/sitemap.xml\n", mimetype="text/plain")
+
+
+@app.get("/sitemap.xml")
+def seo_sitemap():
+    return app.response_class('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://yieldframe.net/</loc></url></urlset>', mimetype="application/xml")
+
+
 init_db()
 
 
@@ -1116,6 +1129,9 @@ if __name__ == "__main__":
     port = int(os.environ.get("YIELDFRAME_PORT", "5000"))
     debug = os.environ.get("YIELDFRAME_DEBUG", "0").strip() in ("1", "true", "True")
     app.run(host=host, port=port, debug=debug and not os.environ.get("RENDER"))
+
+
+
 
 
 
