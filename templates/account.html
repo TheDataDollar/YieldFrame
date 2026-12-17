@@ -286,9 +286,9 @@
               id="accountPassword"
               type="password"
               required
-              minlength="6"
+              maxlength="128"
               autocomplete="new-password"
-              placeholder="At least 6 characters"
+              placeholder="At least 12 characters"
               class="w-full px-3.5 py-2.5 rounded-xl text-xs yf-subcard text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60"
             />
             <button type="button" id="yfPasswordToggle" class="yf-password-toggle" aria-controls="accountPassword" aria-pressed="false">Show</button>
@@ -357,7 +357,7 @@
           document.querySelector('.yf-card').dataset.mode = mode;
           tabSignup.setAttribute('aria-pressed', String(mode === 'signup'));
           tabLogin.setAttribute('aria-pressed', String(mode === 'login'));
-          passwordInput.placeholder = mode === 'signup' ? 'At least 6 characters' : 'Enter your password';
+          passwordInput.placeholder = mode === 'signup' ? 'At least 12 characters' : 'Enter your password';
           setStatus('', false);
 
           if (mode === 'signup') {
@@ -395,8 +395,8 @@
             return;
           }
 
-          if (mode === 'signup' && password.length < 6) {
-            setStatus('Please choose a password with at least 6 characters.', true);
+          if (mode === 'signup' && password.length < 12) {
+            setStatus('Please choose a password with at least 12 characters.', true);
             return;
           }
 
@@ -452,6 +452,9 @@
   </script>
 </body>
 </html>
+
+
+
 
 
 
