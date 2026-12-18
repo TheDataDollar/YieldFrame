@@ -303,6 +303,28 @@ def get_stripe_webhook_secret() -> str:
     return (os.environ.get("YIELDFRAME_STRIPE_WEBHOOK_SECRET") or os.environ.get("STRIPE_WEBHOOK_SECRET") or "").strip()
 
 
+def expected_stripe_livemode():
+    """Production accepts only live Stripe; local development accepts only sandbox."""
+    key = get_stripe_secret_key()
+    if os.environ.get("RENDER"):
+        return True if key.startswith("sk_live_") and DATABASE_URL else None
+    return False if key.startswith("sk_test_") and not DATABASE_URL else None
+
+
+def stripe_checkout_ready():
+    return expected_stripe_livemode() is not None and get_stripe_webhook_secret().startswith("whsec_")
+
+
+def stripe_session_id_valid(session_id, livemode):
+    prefix = "cs_live_" if livemode else "cs_test_"
+    return isinstance(session_id, str) and bool(re.fullmatch(prefix + r"[A-Za-z0-9_]+", session_id))
+
+
+@app.context_processor
+def launch_template_flags():
+    return {"test_coupons_enabled": bool(get_test_coupon_codes())}
+
+
 def verify_stripe_webhook_signature(raw_body: bytes, sig_header: str, secret: str) -> bool:
     """Verify Stripe-Signature header using HMAC-SHA256 (t=...,v1=...)."""
     if not secret or not sig_header:
@@ -329,6 +351,8 @@ def verify_stripe_webhook_signature(raw_body: bytes, sig_header: str, secret: st
 
 def get_test_coupon_codes() -> set[str]:
     """Return allowed coupon codes for free Lifetime testing (case-insensitive)."""
+    if os.environ.get("RENDER") or DATABASE_URL or get_stripe_secret_key().startswith("sk_live_"):
+        return set()
     extra_raw = (os.environ.get("YIELDFRAME_TEST_COUPONS") or "").strip()
     codes = set()
     if extra_raw:
@@ -568,67 +592,12 @@ def workspace_state():
 
 @app.route("/api/market/quote", methods=["GET"])
 def market_quote():
-    """Fetch a current stock/ETF price & estimated monthly dividend from Yahoo Finance with safe fallback."""
-    symbol = re.sub(r"[^A-Za-z.\-]", "", (request.args.get("symbol") or "").strip().upper())
-    if not symbol:
-        return jsonify({"error": "Ticker symbol is required."}), 400
-
-    try:
-        fallback_price = max(0.0, float(request.args.get("fallbackPrice") or 0))
-    except ValueError:
-        fallback_price = 0.0
-
-    try:
-        fallback_div_mo = max(0.0, float(request.args.get("fallbackDivMo") or 0))
-    except ValueError:
-        fallback_div_mo = 0.0
-
-    url = f"https://query1.finance.yahoo.com/v7/finance/quote?symbols={urllib.parse.quote(symbol)}"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0",
-            "Accept": "application/json",
-        },
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=4) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        results = ((payload or {}).get("quoteResponse") or {}).get("result") or []
-        if results:
-            item = results[0]
-            live_price = float(item.get("regularMarketPrice") or 0)
-            annual_rate = float(
-                item.get("trailingAnnualDividendRate")
-                or item.get("dividendRate")
-                or 0
-            )
-            est_div_mo = round(annual_rate / 12.0, 4) if annual_rate > 0 else fallback_div_mo
-            company_name = item.get("shortName") or item.get("longName") or symbol
-            if live_price > 0:
-                return jsonify(
-                    {
-                        "symbol": symbol,
-                        "name": company_name,
-                        "price": round(live_price, 2),
-                        "divPerShareMonth": est_div_mo,
-                        "source": "live",
-                    }
-                ), 200
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, json.JSONDecodeError):
-        pass
-
-    return jsonify(
-        {
-            "symbol": symbol,
-            "name": symbol,
-            "price": round(fallback_price, 2) if fallback_price > 0 else 50.0,
-            "divPerShareMonth": round(fallback_div_mo, 4),
-            "source": "fallback",
-        }
-    ), 200
-
+    """No real-time market-data provider is enabled; never fabricate a quote."""
+    symbol = (request.args.get("symbol") or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9.\-]{1,15}", symbol):
+        return jsonify(error="A valid ticker symbol is required."), 400
+    return jsonify(symbol=symbol, price=None, divPerShareMonth=None,
+                   source="unavailable", error="Live market data is unavailable. Enter a saved price manually."), 503
 
 def deliver_support_note_externally(record: dict) -> None:
     """Optionally forward a support note to a configured webhook URL if set."""
@@ -734,26 +703,27 @@ def create_checkout_session():
     user = get_current_user()
     if user is None:
         return jsonify(error="Sign in before purchasing Premium."), 401
+    if user["is_lifetime_unlocked"]:
+        return jsonify(error="Premium is already active on this account."), 409
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify(error="Invalid checkout request."), 400
     if payload.get("purchaseAccepted") is not True or payload.get("legalVersion") != LEGAL_VERSION:
         return jsonify(error="Confirm the Premium purchase terms before checkout."), 400
     source_view = "mobile" if str(payload.get("source") or "").strip().lower() == "mobile" else "desktop"
 
-    secret_key = get_stripe_secret_key()
-    if not secret_key:
-        return jsonify(
-            {
-                "configured": False,
-                "error": "Stripe checkout is not configured yet. Add YIELDFRAME_STRIPE_SECRET_KEY to your .env file and restart python app.py.",
-            }
-        ), 503
-
-    base_url = (os.environ.get("YIELDFRAME_PUBLIC_URL") if os.environ.get("RENDER") else request.host_url).rstrip("/")
+    if not stripe_checkout_ready():
+        return jsonify(configured=False, error="Checkout is temporarily unavailable."), 503
+    livemode = expected_stripe_livemode()
+    base_url = (os.environ.get("YIELDFRAME_PUBLIC_URL", "") if livemode else request.host_url).rstrip("/")
+    if livemode and base_url != "https://yieldframe.net":
+        return jsonify(error="Checkout is temporarily unavailable."), 503
     success_url = f"{base_url}/{source_view}?checkout=success&session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{base_url}/{source_view}?checkout=cancel"
 
     form_fields = {
         "mode": "payment",
+        "metadata[yieldframe]": "premium",
         "success_url": success_url,
         "cancel_url": cancel_url,
         "wallet_options[link][display]": "never",
@@ -771,8 +741,11 @@ def create_checkout_session():
         _, session_obj = stripe_api_request("POST", "/v1/checkout/sessions", form_fields)
         checkout_url = session_obj.get("url")
         stripe_session_id = session_obj.get("id")
-        if not checkout_url or not stripe_session_id:
-            return jsonify({"error": "Stripe did not return a checkout session URL."}), 502
+        if (not isinstance(checkout_url, str) or not checkout_url.startswith("https://checkout.stripe.com/")
+                or not stripe_session_id_valid(stripe_session_id, livemode)
+                or session_obj.get("livemode") is not livemode):
+            app.logger.error("Unexpected Stripe Checkout response")
+            return jsonify(error="Unable to start checkout. Please try again."), 502
 
         db = get_db()
         db.execute(
@@ -789,83 +762,116 @@ def create_checkout_session():
         db.commit()
         return jsonify({"configured": True, "url": checkout_url, "session_id": stripe_session_id}), 200
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
-        return jsonify({"error": f"Unable to start Stripe checkout: {exc}"}), 502
+        app.logger.warning("Stripe Checkout creation failed: %s", type(exc).__name__)
+        return jsonify(error="Unable to start checkout. Please try again."), 502
 
 
 def paid_session_owner(obj, db):
-    if (obj.get("payment_status") != "paid" or obj.get("mode") != "payment"
+    livemode = expected_stripe_livemode()
+    if (livemode is None or obj.get("livemode") is not livemode
+            or not stripe_session_id_valid(obj.get("id"), livemode)
+            or obj.get("payment_status") != "paid" or obj.get("mode") != "payment"
             or obj.get("currency") != "usd" or obj.get("amount_total") != 1500
             or obj.get("status") != "complete"):
         return None
-    row = db.execute("SELECT user_id, amount_cents FROM checkout_sessions WHERE stripe_session_id = ?", (obj.get("id"),)).fetchone()
-    if row and row["user_id"] and row["amount_cents"] == 1500 and str(row["user_id"]) == str(obj.get("client_reference_id")):
+    row = db.execute("SELECT user_id, amount_cents, status FROM checkout_sessions WHERE stripe_session_id = ?", (obj["id"],)).fetchone()
+    if (row and row["user_id"] and row["status"] in ("open", "pending", "paid")
+            and row["amount_cents"] == 1500 and str(row["user_id"]) == str(obj.get("client_reference_id"))):
         return row["user_id"]
     return None
 
 
+def fetch_payment_session(session_id):
+    """Read the current Session and its Charge rather than trusting an old event."""
+    path = "/v1/checkout/sessions/" + urllib.parse.quote(session_id, safe="")
+    path += "?expand%5B%5D=payment_intent.latest_charge"
+    _, obj = stripe_api_request("GET", path)
+    if obj.get("id") != session_id or obj.get("livemode") is not expected_stripe_livemode():
+        raise ValueError("Stripe session mismatch")
+    return obj
+
+
+def payment_charge_state(obj):
+    """Do not grant access for a fully refunded or disputed payment."""
+    intent = obj.get("payment_intent")
+    charge = intent.get("latest_charge") if isinstance(intent, dict) else None
+    if not isinstance(charge, dict):
+        return "unverified"
+    if (intent.get("status") != "succeeded" or intent.get("amount_received") != 1500
+            or charge.get("paid") is not True or charge.get("captured") is not True
+            or charge.get("currency") != "usd" or charge.get("amount") != 1500
+            or charge.get("livemode") is not expected_stripe_livemode()):
+        return "unverified"
+    if charge.get("refunded") is True or charge.get("amount_refunded", 0) >= 1500:
+        return "refunded"
+    if charge.get("disputed") is True:
+        return "disputed"
+    return "paid"
+
+
+def fulfill_paid_session(obj, db, owner):
+    """Atomically record payment and unlock; a manually closed session cannot reopen."""
+    changed = db.execute(
+        "UPDATE checkout_sessions SET status = 'paid' WHERE stripe_session_id = ? AND user_id = ? AND status IN ('open','pending','paid')",
+        (obj["id"], owner),
+    )
+    if not changed.rowcount:
+        return False
+    return mark_user_lifetime_unlocked(owner, commit=False) is not None
+
+
 @app.route("/api/checkout/verify", methods=["GET"])
 def verify_checkout_session():
-    """Verify a Stripe Checkout Session was paid before unlocking Lifetime ($15)."""
-    stripe_session_id = (request.args.get("session_id") or "").strip()
-    if not stripe_session_id or not re.match(r"^cs_[A-Za-z0-9_]+$", stripe_session_id):
-        return jsonify({"paid": False, "error": "Missing or invalid checkout session ID."}), 400
-
-    secret_key = get_stripe_secret_key()
-    if not secret_key:
-        return jsonify({"paid": False, "error": "Stripe secret key is not configured on the server."}), 503
-
-    try:
-        _, session_obj = stripe_api_request("GET", f"/v1/checkout/sessions/{urllib.parse.quote(stripe_session_id)}")
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
-        return jsonify({"paid": False, "error": f"Unable to verify payment with Stripe: {exc}"}), 502
-
-    payment_status = (session_obj.get("payment_status") or "").strip().lower()
-    if payment_status != "paid":
-        return jsonify({"paid": False, "payment_status": payment_status or "unpaid"}), 200
-
     current_user = get_current_user()
+    if not current_user:
+        return jsonify(paid=False, error="Sign in to verify your payment."), 401
+    if not stripe_checkout_ready():
+        return jsonify(paid=False, error="Payment verification is temporarily unavailable."), 503
+    stripe_session_id = (request.args.get("session_id") or "").strip()
+    if not stripe_session_id_valid(stripe_session_id, expected_stripe_livemode()):
+        return jsonify(paid=False, error="Invalid checkout session ID."), 400
     db = get_db()
-    target_user_id = paid_session_owner(session_obj, db)
-    if not current_user or target_user_id != current_user["id"]:
+    row = db.execute("SELECT user_id, status FROM checkout_sessions WHERE stripe_session_id = ?", (stripe_session_id,)).fetchone()
+    if not row or row["user_id"] != current_user["id"]:
         return jsonify(paid=False, error="Payment does not belong to this account."), 403
-    customer_email = current_user["email"]
-    mark_user_lifetime_unlocked(target_user_id, commit=False)
-    db.execute(
-        "UPDATE checkout_sessions SET status = 'paid', customer_email = COALESCE(?, customer_email) WHERE stripe_session_id = ?",
-        (customer_email or None, stripe_session_id),
-    )
-    db.commit()
-
-    return jsonify(
-        {
-            "paid": True,
-            "unlocked": True,
-            "user": serialize_user(get_current_user()),
-        }
-    ), 200
+    if row["status"] not in ("open", "pending", "paid"):
+        return jsonify(paid=False, error="This payment is closed. Contact support if you need help."), 409
+    try:
+        obj = fetch_payment_session(stripe_session_id)
+        if obj.get("payment_status") != "paid":
+            return jsonify(paid=False, payment_status=obj.get("payment_status") or "unpaid"), 200
+        owner = paid_session_owner(obj, db)
+        if owner != current_user["id"]:
+            return jsonify(paid=False, error="Payment verification failed. Contact support."), 403
+        if payment_charge_state(obj) != "paid":
+            return jsonify(paid=False, error="Payment needs review. Contact support."), 409
+        if not fulfill_paid_session(obj, db, owner):
+            db.rollback()
+            return jsonify(paid=False, error="Payment needs review. Contact support."), 409
+        db.commit()
+        return jsonify(paid=True, unlocked=True, user=serialize_user(get_current_user())), 200
+    except (urllib.error.URLError, TimeoutError, ValueError, TypeError, KeyError) as exc:
+        db.rollback()
+        app.logger.warning("Stripe payment verification failed: %s", type(exc).__name__)
+        return jsonify(paid=False, error="Payment verification is temporarily unavailable. Refresh your account shortly."), 502
 
 
 @app.route("/api/webhook/stripe", methods=["POST"])
 def stripe_webhook():
-    """Handle verified Stripe webhook events (e.g. checkout.session.completed) idempotently."""
-    webhook_secret = get_stripe_webhook_secret()
-    if not webhook_secret:
-        return jsonify({"error": "Stripe webhook secret is not configured."}), 503
-
+    if not stripe_checkout_ready():
+        return jsonify(error="Payment service unavailable."), 503
     raw_body = request.get_data() or b""
-    sig_header = request.headers.get("Stripe-Signature") or ""
-    if not verify_stripe_webhook_signature(raw_body, sig_header, webhook_secret):
-        return jsonify({"error": "Invalid Stripe webhook signature."}), 400
-
+    if not verify_stripe_webhook_signature(raw_body, request.headers.get("Stripe-Signature") or "", get_stripe_webhook_secret()):
+        return jsonify(error="Invalid Stripe webhook signature."), 400
     try:
         event = json.loads(raw_body.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError, json.JSONDecodeError):
-        return jsonify({"error": "Invalid JSON webhook payload."}), 400
-
-    event_id = str(event.get("id") or "").strip()
-    event_type = str(event.get("type") or "").strip()
-    if not event_id:
-        return jsonify({"error": "Missing event ID."}), 400
+        if not isinstance(event, dict) or event.get("livemode") is not expected_stripe_livemode():
+            return jsonify(error="Unexpected event mode."), 400
+        event_id, event_type = event.get("id"), event.get("type")
+        if not isinstance(event_id, str) or not event_id or not isinstance(event_type, str):
+            return jsonify(error="Invalid event."), 400
+    except (UnicodeDecodeError, ValueError):
+        return jsonify(error="Invalid webhook payload."), 400
 
     db = get_db()
     claimed = db.execute(
@@ -874,17 +880,37 @@ def stripe_webhook():
     ).fetchone()
     if claimed is None:
         db.commit()
-        return jsonify({"received": True, "duplicate": True}), 200
-
+        return jsonify(received=True, duplicate=True), 200
     if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
-        session_obj = ((event.get("data") or {}).get("object") or {})
-        owner = paid_session_owner(session_obj, db)
-        if owner:
-            mark_user_lifetime_unlocked(owner, commit=False)
-            db.execute("UPDATE checkout_sessions SET status = 'paid' WHERE stripe_session_id = ?", (session_obj["id"],))
-
+        obj = (event.get("data") or {}).get("object") or {}
+        session_id = obj.get("id")
+        if not stripe_session_id_valid(session_id, expected_stripe_livemode()):
+            db.rollback()
+            return jsonify(error="Unexpected checkout mode."), 400
+        row = db.execute("SELECT user_id, status FROM checkout_sessions WHERE stripe_session_id = ?", (session_id,)).fetchone()
+        ours = (obj.get("metadata") or {}).get("yieldframe") == "premium"
+        if not row and ours:
+            db.rollback()
+            app.logger.warning("YieldFrame checkout not recorded yet; retry required")
+            return jsonify(error="Checkout not recorded yet."), 503
+        if row and row["status"] in ("open", "pending", "paid") and obj.get("payment_status") == "paid":
+            try:
+                current = fetch_payment_session(session_id)
+                owner = paid_session_owner(current, db)
+                charge_state = payment_charge_state(current)
+                if not owner or charge_state == "unverified":
+                    raise ValueError("Payment could not be matched")
+                if charge_state == "paid" and not fulfill_paid_session(current, db, owner):
+                    raise ValueError("Payment owner or status changed")
+                # Full refunds/disputes never regrant access. Existing access is reviewed manually.
+                if charge_state in ("refunded", "disputed"):
+                    app.logger.warning("Payment requires manual refund/dispute review")
+            except (urllib.error.URLError, TimeoutError, ValueError, TypeError, KeyError) as exc:
+                db.rollback()
+                app.logger.warning("Webhook fulfillment needs retry: %s", type(exc).__name__)
+                return jsonify(error="Payment fulfillment needs retry."), 503
     db.commit()
-    return jsonify({"received": True}), 200
+    return jsonify(received=True), 200
 
 
 @app.route("/api/plan/unlock", methods=["POST"])
@@ -893,7 +919,7 @@ def unlock_plan():
     return jsonify(
         {
             "unlocked": False,
-            "error": "Full Access ($15) requires a verified Stripe checkout payment or valid coupon code.",
+            "error": "Full Access ($15) requires a verified Stripe checkout payment.",
         }
     ), 402
 
@@ -901,6 +927,8 @@ def unlock_plan():
 @app.route("/api/coupon/redeem", methods=["POST"])
 def redeem_coupon_code():
     """Unlock Lifetime ($15) access for free when a configured coupon code is entered."""
+    if not get_test_coupon_codes():
+        return jsonify(unlocked=False, error="Test coupons are not available."), 403
     payload = request.get_json(silent=True) or {}
     code = str(payload.get("code") or "").strip().lower()
     if not code:
@@ -1157,6 +1185,9 @@ if __name__ == "__main__":
     port = int(os.environ.get("YIELDFRAME_PORT", "5000"))
     debug = os.environ.get("YIELDFRAME_DEBUG", "0").strip() in ("1", "true", "True")
     app.run(host=host, port=port, debug=debug and not os.environ.get("RENDER"))
+
+
+
 
 
 

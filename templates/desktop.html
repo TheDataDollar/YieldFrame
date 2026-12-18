@@ -339,8 +339,8 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         <button id="openAuthModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-200 border border-zinc-800 hover:bg-zinc-800 transition">
           Sign In / Up
         </button>
-        <button id="toggleLiveFeedBtn" type="button" aria-pressed="true" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-emerald-300 border border-emerald-500/25 hover:bg-zinc-800 transition">
-          Live Feed: On
+        <button id="toggleLiveFeedBtn" type="button" aria-pressed="false" disabled title="Prices are entered manually; no live market feed" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-700">
+          Manual prices
         </button>
         <button id="unlockLifetimeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition">
           Full Access
@@ -372,8 +372,9 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
           </button>
         </div>
 
+        {% if test_coupons_enabled %}
         <div class="yf-subcard rounded-xl p-3.5 space-y-2">
-          <div class="text-xs font-medium text-zinc-200">Have a coupon code?</div>
+          <div class="text-xs font-medium text-zinc-200">Have a test coupon code?</div>
           <form id="deskCouponForm" class="flex items-center gap-2">
             <input
               id="deskCouponInput"
@@ -390,6 +391,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
             </button>
           </form>
         </div>
+        {% endif %}
       </div>
     </div>
 
@@ -483,10 +485,10 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         <section id="view-overview" class="yf-card rounded-2xl p-7 flex flex-col min-h-[440px] gap-4">
           <div class="ov-heading"><div><div class="ov-kicker">YOUR CASH FLOW</div><h1>Portfolio overview</h1></div><span class="ov-period">Monthly view</span></div>
           <div class="ov-income">
-            <div class="ov-kicker">Monthly dividend income</div>
+            <div class="ov-kicker">Estimated monthly dividend income</div>
             <div id="monthlyDividendTotal" class="ov-total">$0.00</div>
             <div id="billCoverageRatio" class="ov-muted">of $0.00 monthly bills (0.0%)</div>
-            <div class="ov-metrics"><span id="annualDividendLabel">Annual: $0.00</span><span id="livePortfolioValueLabel">Portfolio: $0.00</span><span id="portfolioYieldLabel">Yield: 0.00%</span></div>
+            <div class="ov-muted">Based on saved, unverified inputs, not live market data. Review older prices and average monthly dividends in Positions.</div><div class="ov-metrics"><span id="annualDividendLabel">Annual: $0.00</span><span id="livePortfolioValueLabel">Portfolio: $0.00</span><span id="portfolioYieldLabel">Yield: 0.00%</span></div>
           </div>
           <div class="ov-block yf-coverage" id="yfCoverage">
             <div class="ov-row"><h2>Goal</h2><span id="goalPercentLabel" class="ov-green">0.0%</span></div>
@@ -532,11 +534,11 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
           </div>
 
           <div class="pos-summary">
-            <div><small>Portfolio value</small><strong id="posValue">$0.00</strong></div>
+            <div><small>Saved portfolio value</small><strong id="posValue">$0.00</strong></div>
             <div><small>Monthly income</small><strong id="posIncome">$0.00</strong></div>
             <div><small>Holdings</small><strong id="posCount">0</strong></div>
           </div>
-          <div class="pos-list-heading">Your holdings <span>Edit shares and dividends below</span></div>
+          <div class="pos-list-heading">Your holdings <span>Saved prices &amp; estimated dividends · edit below</span></div>
           <div id="tickerListContainer" class="flex-1 yf-subcard rounded-xl p-4 flex flex-col justify-center"></div>
         </section>
 
@@ -733,32 +735,32 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
 
   <script>
     const CATALOG_STOCKS = [
-      { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF', price: 28.40, divPerShareMonth: 0.082 },
-      { symbol: 'O', name: 'Realty Income Corp.', price: 57.85, divPerShareMonth: 0.263 },
-      { symbol: 'ARR', name: 'ARMOUR Residential REIT, Inc.', price: 19.45, divPerShareMonth: 0.240 },
-      { symbol: 'JEPI', name: 'JPMorgan Equity Premium Income ETF', price: 58.10, divPerShareMonth: 0.365 },
-      { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF', price: 55.40, divPerShareMonth: 0.440 },
-      { symbol: 'MAIN', name: 'Main Street Capital Corp.', price: 51.25, divPerShareMonth: 0.255 },
-      { symbol: 'VNQ', name: 'Vanguard Real Estate ETF', price: 90.60, divPerShareMonth: 0.310 },
-      { symbol: 'VYM', name: 'Vanguard High Dividend Yield ETF', price: 126.80, divPerShareMonth: 0.340 },
-      { symbol: 'HDV', name: 'iShares Core High Dividend ETF', price: 114.20, divPerShareMonth: 0.365 },
-      { symbol: 'DIVO', name: 'Amplify CWP Enhanced Dividend Income ETF', price: 39.75, divPerShareMonth: 0.165 },
-      { symbol: 'SPYI', name: 'NEOS S&P 500 High Income ETF', price: 51.10, divPerShareMonth: 0.510 },
-      { symbol: 'AAPL', name: 'Apple Inc.', price: 229.50, divPerShareMonth: 0.083 },
-      { symbol: 'MSFT', name: 'Microsoft Corporation', price: 428.00, divPerShareMonth: 0.250 },
-      { symbol: 'NVDA', name: 'NVIDIA Corporation', price: 138.40, divPerShareMonth: 0.010 },
-      { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 176.30, divPerShareMonth: 0.067 },
-      { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 204.80, divPerShareMonth: 0.000 },
-      { symbol: 'META', name: 'Meta Platforms Inc.', price: 584.20, divPerShareMonth: 0.175 },
-      { symbol: 'TSLA', name: 'Tesla Inc.', price: 342.10, divPerShareMonth: 0.000 },
-      { symbol: 'AVGO', name: 'Broadcom Inc.', price: 174.90, divPerShareMonth: 0.175 },
-      { symbol: 'JPM', name: 'JPMorgan Chase & Co.', price: 238.60, divPerShareMonth: 0.417 },
-      { symbol: 'BAC', name: 'Bank of America Corp.', price: 44.15, divPerShareMonth: 0.087 },
-      { symbol: 'KO', name: 'The Coca-Cola Company', price: 63.20, divPerShareMonth: 0.162 },
-      { symbol: 'PEP', name: 'PepsiCo Inc.', price: 162.45, divPerShareMonth: 0.452 },
-      { symbol: 'PG', name: 'The Procter & Gamble Company', price: 169.80, divPerShareMonth: 0.336 },
-      { symbol: 'JNJ', name: 'Johnson & Johnson', price: 155.40, divPerShareMonth: 0.413 },
-      { symbol: 'ABBV', name: 'AbbVie Inc.', price: 184.90, divPerShareMonth: 0.547 }
+      { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF' },
+      { symbol: 'O', name: 'Realty Income Corp.' },
+      { symbol: 'ARR', name: 'ARMOUR Residential REIT, Inc.' },
+      { symbol: 'JEPI', name: 'JPMorgan Equity Premium Income ETF' },
+      { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF' },
+      { symbol: 'MAIN', name: 'Main Street Capital Corp.' },
+      { symbol: 'VNQ', name: 'Vanguard Real Estate ETF' },
+      { symbol: 'VYM', name: 'Vanguard High Dividend Yield ETF' },
+      { symbol: 'HDV', name: 'iShares Core High Dividend ETF' },
+      { symbol: 'DIVO', name: 'Amplify CWP Enhanced Dividend Income ETF' },
+      { symbol: 'SPYI', name: 'NEOS S&P 500 High Income ETF' },
+      { symbol: 'AAPL', name: 'Apple Inc.' },
+      { symbol: 'MSFT', name: 'Microsoft Corporation' },
+      { symbol: 'NVDA', name: 'NVIDIA Corporation' },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.' },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.' },
+      { symbol: 'META', name: 'Meta Platforms Inc.' },
+      { symbol: 'TSLA', name: 'Tesla Inc.' },
+      { symbol: 'AVGO', name: 'Broadcom Inc.' },
+      { symbol: 'JPM', name: 'JPMorgan Chase & Co.' },
+      { symbol: 'BAC', name: 'Bank of America Corp.' },
+      { symbol: 'KO', name: 'The Coca-Cola Company' },
+      { symbol: 'PEP', name: 'PepsiCo Inc.' },
+      { symbol: 'PG', name: 'The Procter & Gamble Company' },
+      { symbol: 'JNJ', name: 'Johnson & Johnson' },
+      { symbol: 'ABBV', name: 'AbbVie Inc.' }
     ];
 
     const MARKET_NEWS_WIRE = [
@@ -770,8 +772,8 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         readTime: '3 min read',
         symbols: ['ARR', 'O', 'MAIN'],
         headline: 'Monthly Distribution Coverage in Focus for Income Portfolios',
-        summary: 'Update Div/mo ($/sh) whenever a monthly payer declares a new rate so your bill progress stays accurate.',
-        detail: 'Check monthly declaration notices for high-yield and monthly-paying holdings and set Div/mo ($/sh) to match your actual expected payout.'
+        summary: 'Update Avg. div/mo ($/sh) whenever a monthly payer declares a new rate so your bill progress stays accurate.',
+        detail: 'Check monthly declaration notices for high-yield and monthly-paying holdings and set Avg. div/mo ($/sh) to match your actual expected payout.'
       },
       {
         id: 'news-2',
@@ -804,7 +806,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         symbols: ['O', 'MAIN', 'ARR'],
         headline: 'Net-Lease vs. Mortgage Payers: Balancing Monthly Cash Flow',
         summary: 'Compare predictable monthly property cash flows against higher-yielding credit and agency payers.',
-        detail: 'Track each position’s exact Div/mo ($/sh) so sudden rate shifts don’t distort your monthly bill math.'
+        detail: 'Track each position’s exact Avg. div/mo ($/sh) so sudden rate shifts don’t distort your monthly bill math.'
       },
       {
         id: 'news-5',
@@ -837,7 +839,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         symbols: ['KO', 'PEP', 'PG', 'JNJ', 'ABBV'],
         headline: 'Long-Tenured Dividend Payers Anchor Multi-Year Income Plans',
         summary: 'Durable cash-flow businesses help steady a portfolio when high-yield sectors swing.',
-        detail: 'Enter annual payouts divided by 12 in Div/mo ($/sh) to view blue-chip payers on a monthly basis.'
+        detail: 'Enter annual payouts divided by 12 in Avg. div/mo ($/sh) to view blue-chip payers on a monthly basis.'
       },
       {
         id: 'news-8',
@@ -859,7 +861,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         symbols: ['JEPI', 'JEPQ', 'SPYI'],
         headline: 'Option-Income ETFs: Reading Monthly Payout Variability',
         summary: 'Covered-call and high-income ETFs deliver strong monthly cash flow while fluctuating with volatility.',
-        detail: 'Review recent monthly distributions and update Div/mo ($/sh) whenever payouts step up or down.'
+        detail: 'Review recent monthly distributions and update Avg. div/mo ($/sh) whenever payouts step up or down.'
       },
       {
         id: 'news-10',
@@ -881,7 +883,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         symbols: ['ARR', 'O'],
         headline: 'Watching Share Price vs. Monthly Payout Stability',
         summary: 'A higher percentage yield isn’t always better if the per-share monthly payout is under pressure.',
-        detail: 'Focus on shares owned times Div/mo ($/sh) to keep your monthly income projection grounded.'
+        detail: 'Focus on shares owned times Avg. div/mo ($/sh) to keep your monthly income projection grounded.'
       },
       {
         id: 'news-12',
@@ -892,7 +894,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         symbols: ['PG', 'KO', 'JNJ', 'JPM'],
         headline: 'Building a Core Dividend Foundation Before Chasing High Yield',
         summary: 'A reliable core helps keep your plan calm during choppy markets so you stick with your deposits.',
-        detail: 'Check your live portfolio yield and annual dividend total side-by-side on the Overview screen.'
+        detail: 'Check your estimated portfolio yield and annual dividend total side-by-side on the Overview screen.'
       }
     ];
 
@@ -902,7 +904,6 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       newsCategory: 'ALL',
       expandedNewsId: null,
       isLifetimeUnlocked: false,
-      liveFeedEnabled: true,
       user: null,
       authMode: 'login',
       positions: [],
@@ -914,7 +915,6 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       searchOpenedByClick: false
     };
 
-    let livePriceTimer = null;
 
     function canUseMultipleStocks() { return Boolean(state.isLifetimeUnlocked); }
     function canUseBills() { return Boolean(state.isLifetimeUnlocked); }
@@ -1107,7 +1107,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
           const data = await res.json();
           if (data && data.user) {
             state.user = data.user;
-            if (data.user.is_lifetime_unlocked) state.isLifetimeUnlocked = true;
+            state.isLifetimeUnlocked = Boolean(data.user.is_lifetime_unlocked);
             applyDesktopWorkspace(data.workspace);
             syncPlanBadgesAndAccountUI();
             renderViews();
@@ -1128,6 +1128,9 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
 
     async function unlockLifetimePlan() {
       if (!window.confirm('Premium costs $15 USD once, with no subscription. Access lasts for the operating lifetime of YieldFrame. All sales final except where legally required. Review /terms and /refunds before continuing. Do you agree?')) return;
+      const checkoutButton = document.getElementById('confirmStripeCheckoutBtn');
+      if (checkoutButton?.disabled) return;
+      if (checkoutButton) checkoutButton.disabled = true;
       showBanner('Connecting to Full Access checkout...');
       try {
         const res = await fetch('/api/checkout/create-session', {
@@ -1144,7 +1147,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         showBanner(data.error || 'Could not start checkout right now.');
       } catch (err) {
         showBanner('Network error while starting checkout.');
-      }
+      } finally { if (checkoutButton) checkoutButton.disabled = false; }
     }
 
     async function redeemCouponCode(rawCode) {
@@ -1211,6 +1214,29 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       }
     }
 
+    function hasSavedNumber(value, positive = false) {
+      return value !== null && value !== undefined && value !== '' &&
+        Number.isFinite(Number(value)) && (positive ? Number(value) > 0 : Number(value) >= 0);
+    }
+    function hasMissingPrice() {
+      return state.positions.some(p => Number(p.shares) > 0 && !hasSavedNumber(p.price, true));
+    }
+    function hasMissingDividend() {
+      return state.positions.some(p => Number(p.shares) > 0 && !hasSavedNumber(p.divPerShareMonth));
+    }
+    function savedPriceText(value) {
+      return hasSavedNumber(value, true) ? formatCurrency(Number(value)) : 'Not set';
+    }
+    function savedPortfolioText() {
+      return hasMissingPrice() ? 'Incomplete' : formatCurrency(getTotalPortfolioValue());
+    }
+    function savedIncomeText(amount) {
+      return hasMissingDividend() ? formatCurrency(amount) + ' (partial)' : formatCurrency(amount);
+    }
+    function projectionAvailable() {
+      return !hasMissingPrice() && !hasMissingDividend();
+    }
+
     function getTotalMonthlyDividend() {
       return state.positions.reduce((sum, item) => sum + Math.max(0, Number(item.shares) || 0) * Math.max(0, Number(item.divPerShareMonth) || 0), 0);
     }
@@ -1227,8 +1253,8 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
     function getEstimatedAnnualYieldDecimal() {
       const portVal = getTotalPortfolioValue();
       const annualDiv = getTotalMonthlyDividend() * 12;
-      if (portVal <= 0 || annualDiv <= 0) return 0.045;
-      return Math.min(0.14, Math.max(0.015, annualDiv / portVal));
+      if (portVal <= 0) return 0.045;
+      return Math.min(0.14, Math.max(0, annualDiv / portVal));
     }
 
     function computeProjectedMonthlyDividend() {
@@ -1251,6 +1277,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
     }
 
     function estimateMonthsToFullBillCoverage() {
+      if (!projectionAvailable()) return 'Complete saved inputs';
       const totalBills = getTotalMonthlyBills();
       if (totalBills <= 0) return '0 mos (no bills)';
       const currentDiv = getTotalMonthlyDividend();
@@ -1282,6 +1309,13 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
     function renderOverviewChart() {
       const line = document.getElementById('ovLine');
       if (!line) return;
+      if (!projectionAvailable()) {
+        line.removeAttribute('d');
+        document.getElementById('ovArea').removeAttribute('d');
+        document.getElementById('ovChart').setAttribute('aria-label', 'Projection unavailable; complete saved inputs');
+        document.getElementById('ovAssumption').textContent = 'Enter missing prices and dividends in Positions to calculate a projection.';
+        return;
+      }
       const rate = getEstimatedAnnualYieldDecimal() / 12;
       const base = getTotalMonthlyDividend();
       let balance = getTotalPortfolioValue();
@@ -1305,7 +1339,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
     }
 
     function renderPositionSummary() {
-      const values = {posValue: formatCurrency(getTotalPortfolioValue()), posIncome: formatCurrency(getTotalMonthlyDividend()), posCount: String(state.positions.length)};
+      const values = {posValue: savedPortfolioText(), posIncome: savedIncomeText(getTotalMonthlyDividend()), posCount: String(state.positions.length)};
       Object.entries(values).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = value; });
     }
 
@@ -1334,15 +1368,15 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       });
 
       const el = (id) => document.getElementById(id);
-      if (el('monthlyDividendTotal')) el('monthlyDividendTotal').textContent = formatCurrency(monthlyDiv);
-      if (el('annualDividendLabel')) el('annualDividendLabel').textContent = `Annual: ${formatCurrency(annualDiv)}`;
-      if (el('portfolioYieldLabel')) el('portfolioYieldLabel').textContent = `Yield: ${annualYieldPct.toFixed(2)}%`;
+      if (el('monthlyDividendTotal')) el('monthlyDividendTotal').textContent = savedIncomeText(monthlyDiv);
+      if (el('annualDividendLabel')) el('annualDividendLabel').textContent = `Est. annual: ${savedIncomeText(annualDiv)}`;
+      if (el('portfolioYieldLabel')) el('portfolioYieldLabel').textContent = projectionAvailable() && portfolioVal > 0 ? `Est. yield: ${annualYieldPct.toFixed(2)}%` : "Est. yield: —";
       if (el('billCoverageRatio')) {
         el('billCoverageRatio').textContent = billsUnlocked
           ? `of ${formatCurrency(totalBills)} monthly bills (${ratioPct.toFixed(1)}%)`
           : 'Bills locked on Free Plan (Full Access)';
       }
-      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Portfolio: ${formatCurrency(portfolioVal)}`;
+      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Saved value: ${savedPortfolioText()}`;
       if (el('goalPercentLabel')) el('goalPercentLabel').textContent = billsUnlocked ? `${ratioPct.toFixed(1)}%` : 'Locked';
       if (el('goalProgressBar')) el('goalProgressBar').style.width = billsUnlocked ? `${clampedBarPct}%` : '0%';
       if (el('billsCoveredCountLabel')) {
@@ -1350,13 +1384,13 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       }
       if (el('monthlyDepositValue')) el('monthlyDepositValue').textContent = `${formatCurrency(state.monthlyDeposit).replace('.00', '')}/mo`;
       if (el('horizonYearsValue')) el('horizonYearsValue').textContent = `${state.horizonYears} ${state.horizonYears === 1 ? 'Year' : 'Years'}`;
-      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = `${formatCurrency(computeProjectedMonthlyDividend())}/mo`;
+      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = projectionAvailable() ? `${formatCurrency(computeProjectedMonthlyDividend())}/mo` : "—";
       if (el('projectedBillFreedomEta')) {
         el('projectedBillFreedomEta').textContent = billsUnlocked
           ? `Est. full bill coverage: ${estimateMonthsToFullBillCoverage()}`
           : 'Unlock Full Access for bill payoff ETA';
       }
-      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Portfolio: ${formatCurrency(portfolioVal)}`;
+      if (el('livePortfolioValueLabel')) el('livePortfolioValueLabel').textContent = `Saved value: ${savedPortfolioText()}`;
       if (el('goalPercentLabel')) el('goalPercentLabel').textContent = billsUnlocked ? `${ratioPct.toFixed(1)}%` : 'Locked';
       if (el('goalProgressBar')) el('goalProgressBar').style.width = billsUnlocked ? `${clampedBarPct}%` : '0%';
       if (el('billsCoveredCountLabel')) {
@@ -1364,7 +1398,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       }
       if (el('monthlyDepositValue')) el('monthlyDepositValue').textContent = `${formatCurrency(state.monthlyDeposit).replace('.00', '')}/mo`;
       if (el('horizonYearsValue')) el('horizonYearsValue').textContent = `${state.horizonYears} ${state.horizonYears === 1 ? 'Year' : 'Years'}`;
-      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = `${formatCurrency(computeProjectedMonthlyDividend())}/mo`;
+      if (el('projectedMonthlyDividend')) el('projectedMonthlyDividend').textContent = projectionAvailable() ? `${formatCurrency(computeProjectedMonthlyDividend())}/mo` : "—";
       if (el('projectedBillFreedomEta')) {
         el('projectedBillFreedomEta').textContent = billsUnlocked
           ? `Est. full bill coverage: ${estimateMonthsToFullBillCoverage()}`
@@ -1372,7 +1406,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       }
       const coverage = el('yfCoverage');
       if (coverage) {
-        const hasGoal = billsUnlocked && totalBills > 0;
+        const hasGoal = billsUnlocked && totalBills > 0 && !hasMissingDividend();
         const complete = hasGoal && ratioPct >= 100;
         coverage.dataset.complete = String(complete);
         coverage.dataset.locked = String(!billsUnlocked);
@@ -1380,6 +1414,15 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         el('yfCoverageTrack').setAttribute('aria-valuetext', !billsUnlocked ? 'Locked' : !hasGoal ? 'No monthly bills added' : `${ratioPct.toFixed(1)}% covered`);
         el('yfCoverageMessage').textContent = !billsUnlocked ? 'Unlock bill coverage with Full Access' : !hasGoal ? 'Add monthly bills to set your goal' : complete ? 'Milestone achieved — monthly bills covered' : ratioPct >= 75 ? 'Your next milestone: full coverage' : ratioPct >= 50 ? 'Halfway to full coverage' : ratioPct >= 25 ? 'First milestone achieved' : 'Build toward your first milestone';
         el('yfCoverageDetail').textContent = hasGoal ? (complete ? `${formatCurrency(Math.max(0, monthlyDiv-totalBills))}/mo above your bill target` : `${formatCurrency(Math.max(0,totalBills-monthlyDiv))}/mo remaining to full coverage`) : '';
+      }
+      if (hasMissingDividend() && billsUnlocked) {
+        el('goalPercentLabel').textContent = 'Incomplete';
+        el('goalProgressBar').style.width = '0%';
+        el('billCoverageRatio').textContent = 'Enter missing dividend amounts to calculate coverage.';
+        el('billsCoveredCountLabel').textContent = 'Coverage unavailable';
+        el('yfCoverageMessage').textContent = 'Complete dividend inputs to track your goal';
+        el('yfCoverageDetail').textContent = '';
+        el('yfCoverageTrack').setAttribute('aria-valuetext', 'Coverage unavailable');
       }
       if (el('sidebarNetGap')) {
         if (!billsUnlocked) {
@@ -1390,6 +1433,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
           el('sidebarNetGap').className = netGap >= 0 ? 'text-emerald-400 font-semibold' : 'text-zinc-400';
         }
       }
+      if (hasMissingDividend() && el('sidebarNetGap')) el('sidebarNetGap').textContent = 'Incomplete';
     }
 
     function renderSearchDropdown(queryText) {
@@ -1416,13 +1460,12 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
               <div class="text-[11px] text-zinc-400 truncate max-w-[175px]">${stock.name}</div>
             </div>
             <div class="text-right shrink-0">
-              <div class="text-emerald-300 font-medium">${formatCurrency(stock.price)}</div>
-              <div class="text-[10px] text-zinc-500">${formatCurrency(stock.divPerShareMonth)}/mo</div>
+              <div class="text-emerald-300 font-medium">Add</div>
             </div>
           `;
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            addOrFocusPosition(stock.symbol, stock.name, stock.price, stock.divPerShareMonth);
+            addOrFocusPosition(stock.symbol, stock.name);
             const input = document.getElementById('stockSearchInput');
             if (input) input.value = '';
             closeSearchDropdown();
@@ -1438,7 +1481,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       state.searchOpenedByClick = false;
     }
 
-    async function addOrFocusPosition(tickerSymbol, customName, customPrice, customDivMo) {
+    function addOrFocusPosition(tickerSymbol, customName) {
       const cleanSymbol = String(tickerSymbol || '').trim().toUpperCase();
       if (!cleanSymbol) return;
 
@@ -1453,38 +1496,12 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       }
 
       const catalogMatch = CATALOG_STOCKS.find(s => s.symbol === cleanSymbol);
-      let price = Number.isFinite(customPrice) ? customPrice : (catalogMatch ? catalogMatch.price : 50.00);
-      let divPerShareMonth = Number.isFinite(customDivMo) ? customDivMo : (catalogMatch ? catalogMatch.divPerShareMonth : 0.15);
-      let name = customName || (catalogMatch ? catalogMatch.name : `${cleanSymbol} Custom Equity`);
-      let quoteSource = 'catalog';
-
-      try {
-        const params = new URLSearchParams({
-          symbol: cleanSymbol,
-          fallbackPrice: String(price),
-          fallbackDivMo: String(divPerShareMonth)
-        });
-        const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
-        if (res.ok) {
-          const q = await res.json();
-          if (Number(q.price) > 0) price = Number(q.price);
-          if (Number(q.divPerShareMonth) >= 0) divPerShareMonth = Number(q.divPerShareMonth);
-          if (q.name) name = q.name;
-          quoteSource = q.source || 'live';
-        }
-      } catch (err) {
-        quoteSource = 'catalog';
-      }
-
-      state.positions.push({ symbol: cleanSymbol, name, price, divPerShareMonth, shares: 10 });
+      const name = customName || (catalogMatch ? catalogMatch.name : cleanSymbol);
+      state.positions.push({ symbol: cleanSymbol, name, price: null, divPerShareMonth: null, shares: 0 });
       renderTickers();
       renderOverview();
       persistDesktopWorkspace();
-      showBanner(
-        quoteSource === 'live'
-          ? `Added ${cleanSymbol} with live market quote (${formatCurrency(price)}) — adjust Div/mo if needed.`
-          : `Added ${cleanSymbol} (${formatCurrency(price)}) — set exact shares and monthly dividend per share.`
-      );
+      showBanner(`Added ${cleanSymbol}. Enter your shares, saved price and average monthly dividend per share.`);
     }
 
     function renderTickers() {
@@ -1519,19 +1536,19 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         topLine.innerHTML = `
           <div>
             <div class="flex items-center gap-2">
-              <span class="pos-symbol text-xs font-semibold text-white">${pos.symbol}</span>
-              <span class="pos-quote text-[11px] text-emerald-400 font-medium">Quote: ${formatCurrency(priceVal)}</span>
+              <span class="pos-symbol text-xs font-semibold text-white">${escapeSupportText(pos.symbol)}</span>
+              <span class="pos-quote text-[11px] text-emerald-400 font-medium">Saved: ${savedPriceText(pos.price)}</span>
             </div>
-            <div class="text-[11px] text-zinc-500 truncate max-w-[260px]">${pos.name}</div>
+            <div class="text-[11px] text-zinc-500 truncate max-w-[260px]">${escapeSupportText(pos.name)}</div>
           </div>
           <div class="text-right">
-            <div class="pos-value text-xs font-semibold text-white">${formatCurrency(sharesVal * priceVal)}</div>
-            <div class="text-[11px] text-emerald-300">+${formatCurrency(sharesVal * divMoVal)}/mo</div>
+            <div class="pos-value text-xs font-semibold text-white">${hasSavedNumber(pos.price, true) ? formatCurrency(sharesVal * priceVal) : "—"}</div>
+            <div class="text-[11px] text-emerald-300">${hasSavedNumber(pos.divPerShareMonth) ? "+" + formatCurrency(sharesVal * divMoVal) + "/mo" : "Dividend not set"}</div>
           </div>
         `;
 
         const controlsLine = document.createElement('div');
-        controlsLine.className = 'pos-controls grid grid-cols-3 gap-2 items-end text-xs';
+        controlsLine.className = 'pos-controls grid grid-cols-4 gap-2 items-end text-xs';
 
         const sharesWrap = document.createElement('label');
         sharesWrap.className = 'space-y-1';
@@ -1545,15 +1562,28 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
 
         const divWrap = document.createElement('label');
         divWrap.className = 'space-y-1';
-        divWrap.innerHTML = `<span class="block text-[10px] text-zinc-400">Div/mo ($/sh)</span>`;
+        divWrap.innerHTML = `<span class="block text-[10px] text-zinc-400">Avg. div/mo ($/sh)</span>`;
         const divInput = document.createElement('input');
         divInput.type = 'number';
         divInput.step = '0.001';
         divInput.min = '0';
-        divInput.value = String(pos.divPerShareMonth);
+        divInput.placeholder = 'Enter amount';
+        divInput.value = hasSavedNumber(pos.divPerShareMonth) ? String(pos.divPerShareMonth) : "";
         divInput.className = 'w-full px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-white border border-zinc-800 focus:outline-none focus:border-emerald-500/60';
 
-        [sharesInput, divInput].forEach(inp => {
+        const priceWrap = document.createElement('label');
+        priceWrap.className = 'space-y-1';
+        priceWrap.innerHTML = '<span class="block text-[10px] text-zinc-400">Saved price ($/sh)</span>';
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.step = 'any';
+        priceInput.min = '0.0001';
+        priceInput.placeholder = 'Enter price';
+        priceInput.value = hasSavedNumber(pos.price, true) ? String(pos.price) : '';
+        priceInput.className = sharesInput.className;
+        priceWrap.appendChild(priceInput);
+
+        [sharesInput, divInput, priceInput].forEach(inp => {
           ['click', 'pointerdown', 'focus', 'focusin'].forEach(evtName => {
             inp.addEventListener(evtName, (e) => {
               e.stopPropagation();
@@ -1568,8 +1598,9 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
           const curPrice = Math.max(0, Number(state.positions[idx].price) || 0);
           const subDiv = topLine.querySelector('.text-emerald-300');
           const subVal = topLine.querySelector('.text-right .text-xs');
-          if (subDiv) subDiv.textContent = `+${formatCurrency(curShares * curDiv)}/mo`;
-          if (subVal) subVal.textContent = formatCurrency(curShares * curPrice);
+          if (subDiv) subDiv.textContent = hasSavedNumber(state.positions[idx].divPerShareMonth) ? `+${formatCurrency(curShares * curDiv)}/mo` : "Dividend not set";
+          if (subVal) subVal.textContent = hasSavedNumber(state.positions[idx].price, true) ? formatCurrency(curShares * curPrice) : "—";
+          topLine.querySelector('.pos-quote').textContent = 'Saved: ' + savedPriceText(state.positions[idx].price);
           renderOverview();
           persistDesktopWorkspace();
         };
@@ -1584,10 +1615,16 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         divInput.addEventListener('input', (e) => {
           e.stopPropagation();
           const parsed = parseFloat(divInput.value);
-          state.positions[idx].divPerShareMonth = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+          state.positions[idx].divPerShareMonth = Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
           refreshRowTotals();
         });
 
+        priceInput.addEventListener('change', () => {
+          const v = parseFloat(priceInput.value);
+          state.positions[idx].price = Number.isFinite(v) && v > 0 ? v : null;
+          priceInput.value = state.positions[idx].price ?? '';
+          refreshRowTotals();
+        });
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs bg-zinc-900 text-zinc-400 hover:text-rose-300 border border-zinc-800 transition';
@@ -1604,6 +1641,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         divWrap.appendChild(divInput);
         controlsLine.appendChild(sharesWrap);
         controlsLine.appendChild(divWrap);
+        controlsLine.appendChild(priceWrap);
         controlsLine.appendChild(removeBtn);
 
         row.appendChild(topLine);
@@ -1893,41 +1931,6 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       renderSupportView();
     }
 
-    async function tickLivePrices() {
-      if (!state.liveFeedEnabled || state.positions.length === 0) return;
-
-      const activeEl = document.activeElement;
-      const isEditingPositionInput =
-        activeEl &&
-        activeEl.closest &&
-        Boolean(activeEl.closest('#tickerListContainer')) &&
-        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
-
-      let updatedAny = false;
-      for (const pos of state.positions) {
-        try {
-          const params = new URLSearchParams({
-            symbol: pos.symbol,
-            fallbackPrice: String(pos.price || 50),
-            fallbackDivMo: String(pos.divPerShareMonth || 0)
-          });
-          const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
-          if (res.ok) {
-            const q = await res.json();
-            if (Number(q.price) > 0 && Number(q.price) !== Number(pos.price)) {
-              pos.price = Number(q.price);
-              updatedAny = true;
-            }
-          }
-        } catch (err) {
-          // Keep existing quote on error
-        }
-      }
-
-      if (updatedAny && state.activeView === 'stack' && !isEditingPositionInput) renderTickers();
-      renderOverview();
-    }
-
     function bindEvents() {
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2033,13 +2036,6 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
         window.location.replace('/?landing=1');
       });
 <!-- ... existing code ... -->
-
-      const liveBtn = document.getElementById('toggleLiveFeedBtn');
-      liveBtn?.addEventListener('click', () => {
-        state.liveFeedEnabled = !state.liveFeedEnabled;
-        liveBtn.textContent = state.liveFeedEnabled ? 'Live Feed: On' : 'Live Feed: Paused';
-        liveBtn.setAttribute('aria-pressed', String(state.liveFeedEnabled));
-      });
 
       document.getElementById('monthlyDepositSlider')?.addEventListener('input', (e) => {
         state.monthlyDeposit = Number(e.target.value) || 0;
@@ -2210,10 +2206,7 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
       syncPlanBadgesAndAccountUI();
       bindEvents();
       renderViews();
-      refreshDesktopSessionUser();
-      handleCheckoutReturnIfNeeded();
-      if (livePriceTimer) clearInterval(livePriceTimer);
-      livePriceTimer = setInterval(tickLivePrices, 30000);
+      refreshDesktopSessionUser().then(handleCheckoutReturnIfNeeded);
     });
 
     // Account settings require authenticated server endpoints; never store credentials locally.
@@ -2256,6 +2249,9 @@ header #unlockLifetimeBtn[aria-disabled="true"]::before { content:"✦"; font-si
 {% include "onboarding.html" %}
 </body>
 </html>
+
+
+
 
 
 

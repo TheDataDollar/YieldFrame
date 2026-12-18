@@ -147,9 +147,9 @@
             </div><div class="flex justify-between text-[10px] text-amber-200/70"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+          <p class="text-[11px] text-zinc-400">Based on saved, unverified inputs, not live market data. Review older prices and average monthly dividends in Positions.</p><div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
             <div class="mob-subcard rounded-xl p-3">
-              <div class="text-[10px] text-zinc-500">Portfolio Value</div>
+              <div class="text-[10px] text-zinc-500">Saved portfolio value</div>
               <div id="mobPortfolioVal" class="text-sm font-semibold text-white mt-0.5">$0.00</div>
             </div>
             <div class="mob-subcard rounded-xl p-3">
@@ -191,6 +191,7 @@
             <span class="text-xs text-zinc-400">Projected Payout</span>
             <span id="mobProjectedDiv" class="text-sm font-semibold text-emerald-300">$0.00/mo</span>
           </div>
+          <p class="text-[11px] text-zinc-400">Illustrative projection using saved yield (capped at 14%; 5% example if no portfolio). Excludes taxes and price changes. Not guaranteed.</p>
         </div>
       </section>
 
@@ -202,8 +203,8 @@
               <h2 class="text-sm font-semibold text-white">Positions</h2>
               <p id="mobPosLimitNote" class="text-[11px] text-zinc-400">Free plan: 1 stock max. Unlock Premium for more.</p>
             </div>
-            <button id="mobLiveToggleBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-emerald-300 border border-emerald-500/25">
-              Live: On
+            <button id="mobLiveToggleBtn" type="button" disabled title="Prices are entered manually; no live market feed" class="px-2.5 py-1 rounded-lg text-[11px] bg-zinc-900 text-emerald-300 border border-emerald-500/25">
+              Manual prices
             </button>
           </div>
 
@@ -219,8 +220,8 @@
           </div>
         </div>
 
-        <div class="mob-card mob-metal rounded-2xl p-4"><div class="mob-kicker">PORTFOLIO VALUE</div><div id="mobPositionSummary" class="text-3xl font-semibold mt-1">$0.00</div><div id="mobPositionIncome" class="text-xs text-emerald-300 mt-1"></div></div>
-        <div id="mobPositionsList" class="space-y-2.5"></div>
+        <div class="mob-card mob-metal rounded-2xl p-4"><div class="mob-kicker">SAVED PORTFOLIO VALUE</div><div id="mobPositionSummary" class="text-3xl font-semibold mt-1">$0.00</div><div id="mobPositionIncome" class="text-xs text-emerald-300 mt-1"></div></div>
+        <p class="text-[11px] text-zinc-400">Edit saved prices and estimated average monthly dividends per share below.</p><div id="mobPositionsList" class="space-y-2.5"></div>
       </section>
 
       <!-- 3. BILLS SCREEN -->
@@ -325,8 +326,9 @@
           Continue to Checkout ($15)
         </button>
 
+        {% if test_coupons_enabled %}
         <form id="mobCouponForm" class="mob-subcard rounded-xl p-3 space-y-2">
-          <div class="text-[11px] font-medium text-zinc-300">Have a coupon code?</div>
+          <div class="text-[11px] font-medium text-zinc-300">Have a test coupon code?</div>
           <div class="flex items-center gap-2">
             <input
               id="mobCouponInput"
@@ -343,6 +345,7 @@
             </button>
           </div>
         </form>
+        {% endif %}
       </div>
     </div>
 
@@ -411,18 +414,18 @@
 
   <script>
     const CATALOG = [
-      { symbol: 'ARR', name: 'ARMOUR Residential REIT', price: 19.45, divPerShareMonth: 0.240 },
-      { symbol: 'O', name: 'Realty Income Corp.', price: 57.85, divPerShareMonth: 0.263 },
-      { symbol: 'JEPI', name: 'JPMorgan Equity Premium Income ETF', price: 58.10, divPerShareMonth: 0.365 },
-      { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF', price: 55.40, divPerShareMonth: 0.440 },
-      { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF', price: 28.40, divPerShareMonth: 0.082 },
-      { symbol: 'MAIN', name: 'Main Street Capital Corp.', price: 51.25, divPerShareMonth: 0.255 },
-      { symbol: 'AGNC', name: 'AGNC Investment Corp.', price: 9.65, divPerShareMonth: 0.120 },
-      { symbol: 'VYM', name: 'Vanguard High Dividend Yield ETF', price: 126.80, divPerShareMonth: 0.340 },
-      { symbol: 'SPYI', name: 'NEOS S&P 500 High Income ETF', price: 51.10, divPerShareMonth: 0.510 },
-      { symbol: 'AAPL', name: 'Apple Inc.', price: 229.50, divPerShareMonth: 0.083 },
-      { symbol: 'MSFT', name: 'Microsoft Corp.', price: 428.00, divPerShareMonth: 0.250 },
-      { symbol: 'KO', name: 'Coca-Cola Co.', price: 63.20, divPerShareMonth: 0.162 }
+      { symbol: 'ARR', name: 'ARMOUR Residential REIT' },
+      { symbol: 'O', name: 'Realty Income Corp.' },
+      { symbol: 'JEPI', name: 'JPMorgan Equity Premium Income ETF' },
+      { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF' },
+      { symbol: 'SCHD', name: 'Schwab U.S. Dividend Equity ETF' },
+      { symbol: 'MAIN', name: 'Main Street Capital Corp.' },
+      { symbol: 'AGNC', name: 'AGNC Investment Corp.' },
+      { symbol: 'VYM', name: 'Vanguard High Dividend Yield ETF' },
+      { symbol: 'SPYI', name: 'NEOS S&P 500 High Income ETF' },
+      { symbol: 'AAPL', name: 'Apple Inc.' },
+      { symbol: 'MSFT', name: 'Microsoft Corp.' },
+      { symbol: 'KO', name: 'Coca-Cola Co.' }
     ];
 
     const NEWS_ITEMS = [
@@ -488,7 +491,6 @@
       tab: 'overview',
       newsMineOnly: false,
       isLifetimeUnlocked: false,
-      liveFeedEnabled: true,
       user: null,
       authMode: 'login',
       positions: [],
@@ -550,6 +552,29 @@
       }
     }
 
+    function hasSavedNumber(value, positive = false) {
+      return value !== null && value !== undefined && value !== '' &&
+        Number.isFinite(Number(value)) && (positive ? Number(value) > 0 : Number(value) >= 0);
+    }
+    function hasMissingPrice() {
+      return state.positions.some(p => Number(p.shares) > 0 && !hasSavedNumber(p.price, true));
+    }
+    function hasMissingDividend() {
+      return state.positions.some(p => Number(p.shares) > 0 && !hasSavedNumber(p.divPerShareMonth));
+    }
+    function savedPriceText(value) {
+      return hasSavedNumber(value, true) ? fmt(Number(value)) : 'Not set';
+    }
+    function savedPortfolioText() {
+      return hasMissingPrice() ? 'Incomplete' : fmt(totalPortfolioVal());
+    }
+    function savedIncomeText(amount) {
+      return hasMissingDividend() ? fmt(amount) + ' (partial)' : fmt(amount);
+    }
+    function projectionAvailable() {
+      return !hasMissingPrice() && !hasMissingDividend();
+    }
+
     function totalMonthlyDiv() {
       return state.positions.reduce((acc, p) => acc + Math.max(0, Number(p.shares) || 0) * Math.max(0, Number(p.divPerShareMonth) || 0), 0);
     }
@@ -567,7 +592,7 @@
       const base = totalMonthlyDiv();
       const port = totalPortfolioVal();
       const annDiv = base * 12;
-      const annualYield = port > 0 && annDiv > 0 ? Math.min(0.14, Math.max(0.015, annDiv / port)) : 0.05;
+      const annualYield = port > 0 ? Math.min(0.14, Math.max(0, annDiv / port)) : 0.05;
       const monthlyYield = annualYield / 12;
       const months = Math.max(1, (Number(state.horizonYears) || 5) * 12);
       const dep = Math.max(0, Number(state.monthlyDeposit) || 0);
@@ -638,16 +663,20 @@
       const pct = billsSum > 0 ? (mDiv / billsSum) * 100 : 0;
 
       const el = (id) => document.getElementById(id);
-      el('mobPositionSummary').textContent = fmt(port); el('mobPositionIncome').textContent = fmt(mDiv) + '/mo estimated income';
-      if (el('mobMonthlyDivTotal')) el('mobMonthlyDivTotal').textContent = fmt(mDiv);
-      if (el('mobAnnualLabel')) el('mobAnnualLabel').textContent = `Annual: ${fmt(mDiv * 12)}`;
-      if (el('mobPortfolioVal')) el('mobPortfolioVal').textContent = fmt(port);
-      if (el('mobYieldPct')) el('mobYieldPct').textContent = `${yld.toFixed(2)}%`;
+      el('mobPositionSummary').textContent = savedPortfolioText(); el('mobPositionIncome').textContent = savedIncomeText(mDiv) + '/mo estimated income';
+      if (el('mobMonthlyDivTotal')) el('mobMonthlyDivTotal').textContent = savedIncomeText(mDiv);
+      if (el('mobAnnualLabel')) el('mobAnnualLabel').textContent = `Est. annual: ${savedIncomeText(mDiv * 12)}`;
+      if (el('mobPortfolioVal')) el('mobPortfolioVal').textContent = savedPortfolioText();
+      if (el('mobYieldPct')) el('mobYieldPct').textContent = projectionAvailable() && port > 0 ? `${yld.toFixed(2)}%` : "—";
       if (el('mobDepositLabel')) el('mobDepositLabel').textContent = `${fmt(state.monthlyDeposit).replace('.00', '')}/mo`;
       if (el('mobHorizonLabel')) el('mobHorizonLabel').textContent = `${state.horizonYears} ${state.horizonYears === 1 ? 'Year' : 'Years'}`;
-      if (el('mobProjectedDiv')) el('mobProjectedDiv').textContent = `${fmt(projectedMonthlyDiv())}/mo`;
+      if (el('mobProjectedDiv')) el('mobProjectedDiv').textContent = projectionAvailable() ? `${fmt(projectedMonthlyDiv())}/mo` : "—";
 
-      if (state.isLifetimeUnlocked) {
+      if (state.isLifetimeUnlocked && hasMissingDividend()) {
+        el('mobCoverageText').textContent = 'Enter missing dividends to calculate coverage.';
+        el('mobCoveragePct').textContent = 'Incomplete';
+        el('mobCoverageBar').style.width = '0%';
+      } else if (state.isLifetimeUnlocked) {
         if (el('mobCoverageText')) el('mobCoverageText').textContent = `of ${fmt(billsSum)} monthly bills (${pct.toFixed(1)}%)`;
         if (el('mobCoveragePct')) el('mobCoveragePct').textContent = `${pct.toFixed(1)}%`;
         if (el('mobCoverageBar')) el('mobCoverageBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
@@ -680,17 +709,17 @@
         top.className = 'flex items-center justify-between gap-2';
         top.innerHTML = `
           <div>
-            <div class="text-xs font-semibold text-white">${esc(pos.symbol)} <span class="text-emerald-400 font-normal">• ${fmt(price)}</span></div>
+            <div class="text-xs font-semibold text-white">${esc(pos.symbol)} <span class="text-emerald-400 font-normal mob-pos-price">• Saved: ${savedPriceText(pos.price)}</span></div>
             <div class="text-[11px] text-zinc-500">${esc(pos.name)}</div>
           </div>
           <div class="text-right">
-            <div class="text-xs font-semibold text-emerald-300 mob-pos-income">+${fmt(shares * divMo)}/mo</div>
-            <div class="text-[10px] text-zinc-500 mob-pos-val">${fmt(shares * price)}</div>
+            <div class="text-xs font-semibold text-emerald-300 mob-pos-income">${hasSavedNumber(pos.divPerShareMonth) ? "+" + fmt(shares * divMo) + "/mo" : "Dividend not set"}</div>
+            <div class="text-[10px] text-zinc-500 mob-pos-val">${hasSavedNumber(pos.price, true) ? fmt(shares * price) : "—"}</div>
           </div>
         `;
 
         const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-3 gap-2 items-end';
+        grid.className = 'grid grid-cols-2 gap-2 items-end';
 
         const shLabel = document.createElement('label');
         shLabel.className = 'space-y-1';
@@ -705,14 +734,28 @@
 
         const dvLabel = document.createElement('label');
         dvLabel.className = 'space-y-1';
-        dvLabel.innerHTML = '<span class="block text-[10px] text-zinc-400">Div/mo</span>';
+        dvLabel.innerHTML = '<span class="block text-[10px] text-zinc-400">Avg. div/mo ($/sh)</span>';
         const dvInput = document.createElement('input');
         dvInput.type = 'number';
         dvInput.inputMode = 'decimal';
         dvInput.step = '0.001';
         dvInput.min = '0';
-        dvInput.value = String(pos.divPerShareMonth);
+        dvInput.placeholder = 'Enter amount';
+        dvInput.value = hasSavedNumber(pos.divPerShareMonth) ? String(pos.divPerShareMonth) : "";
         dvInput.className = 'w-full px-2.5 py-2 rounded-xl text-xs bg-zinc-950 text-white border border-zinc-800';
+
+        const priceLabel = document.createElement('label');
+        priceLabel.className = 'space-y-1';
+        priceLabel.innerHTML = '<span class="block text-[10px] text-zinc-400">Saved price ($/sh)</span>';
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.inputMode = 'decimal';
+        priceInput.step = 'any';
+        priceInput.min = '0.0001';
+        priceInput.placeholder = 'Enter price';
+        priceInput.value = hasSavedNumber(pos.price, true) ? String(pos.price) : '';
+        priceInput.className = shInput.className;
+        priceLabel.appendChild(priceInput);
 
         const syncCardAndOverview = () => {
           const curShares = Math.max(0, Number(state.positions[idx].shares) || 0);
@@ -720,8 +763,9 @@
           const curPrice = Math.max(0, Number(state.positions[idx].price) || 0);
           const incEl = top.querySelector('.mob-pos-income');
           const valEl = top.querySelector('.mob-pos-val');
-          if (incEl) incEl.textContent = `+${fmt(curShares * curDiv)}/mo`;
-          if (valEl) valEl.textContent = fmt(curShares * curPrice);
+          if (incEl) incEl.textContent = hasSavedNumber(state.positions[idx].divPerShareMonth) ? `+${fmt(curShares * curDiv)}/mo` : "Dividend not set";
+          if (valEl) valEl.textContent = hasSavedNumber(state.positions[idx].price, true) ? fmt(curShares * curPrice) : '—';
+          top.querySelector('.mob-pos-price').textContent = '• Saved: ' + savedPriceText(state.positions[idx].price);
           renderOverviewOnly();
           persistWorkspaceToServer();
         };
@@ -734,10 +778,16 @@
 
         dvInput.addEventListener('input', () => {
           const v = parseFloat(dvInput.value);
-          state.positions[idx].divPerShareMonth = Number.isFinite(v) && v >= 0 ? v : 0;
+          state.positions[idx].divPerShareMonth = Number.isFinite(v) && v >= 0 ? v : null;
           syncCardAndOverview();
         });
 
+        priceInput.addEventListener('change', () => {
+          const v = parseFloat(priceInput.value);
+          state.positions[idx].price = Number.isFinite(v) && v > 0 ? v : null;
+          priceInput.value = state.positions[idx].price ?? '';
+          syncCardAndOverview();
+        });
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'py-2 px-2 rounded-xl text-xs bg-zinc-900 text-zinc-400 hover:text-rose-300 border border-zinc-800';
@@ -752,6 +802,7 @@
         dvLabel.appendChild(dvInput);
         grid.appendChild(shLabel);
         grid.appendChild(dvLabel);
+        grid.appendChild(priceLabel);
         grid.appendChild(delBtn);
 
         card.appendChild(top);
@@ -909,6 +960,9 @@
     async function unlockMobPro() {
       if (!window.confirm('Premium costs $15 USD once, with no subscription. Access lasts for the operating lifetime of YieldFrame. All sales final except where legally required. Review /terms and /refunds before continuing. Do you agree?')) return;
       showToast('Opening Premium checkout...');
+      const checkoutButton = document.getElementById('mobConfirmCheckoutBtn');
+      if (checkoutButton?.disabled) return;
+      if (checkoutButton) checkoutButton.disabled = true;
       try {
         const res = await fetch('/api/checkout/create-session', {
           method: 'POST',
@@ -924,7 +978,7 @@
         showToast(data.error || 'Checkout not ready yet.');
       } catch (err) {
         showToast('Network error starting checkout.');
-      }
+      } finally { if (checkoutButton) checkoutButton.disabled = false; }
     }
 
     function openMobFullAccess() {
@@ -1087,12 +1141,6 @@
         renderOverviewOnly();
       });
 
-      document.getElementById('mobLiveToggleBtn')?.addEventListener('click', () => {
-        state.liveFeedEnabled = !state.liveFeedEnabled;
-        const btn = document.getElementById('mobLiveToggleBtn');
-        if (btn) btn.textContent = state.liveFeedEnabled ? 'Live: On' : 'Live: Off';
-      });
-
       const searchInput = document.getElementById('mobStockSearch');
       const resultsBox = document.getElementById('mobSearchResults');
       const renderMobSearch = (qText) => {
@@ -1113,8 +1161,7 @@
                 <div class="text-[11px] text-zinc-400 truncate max-w-[175px]">${stock.name}</div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-emerald-300 font-medium">${fmt(stock.price)}</div>
-                <div class="text-[10px] text-zinc-500">${fmt(stock.divPerShareMonth)}/mo</div>
+                <div class="text-emerald-300 font-medium">Add</div>
               </div>
             `;
             row.addEventListener('click', async () => {
@@ -1126,31 +1173,12 @@
                 showToast(`${stock.symbol} is already in your positions.`);
                 return;
               }
-              let price = stock.price;
-              let divMo = stock.divPerShareMonth;
-              let name = stock.name;
-              try {
-                const params = new URLSearchParams({
-                  symbol: stock.symbol,
-                  fallbackPrice: String(price),
-                  fallbackDivMo: String(divMo)
-                });
-                const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
-                if (res.ok) {
-                  const qData = await res.json();
-                  if (Number(qData.price) > 0) price = Number(qData.price);
-                  if (Number(qData.divPerShareMonth) >= 0) divMo = Number(qData.divPerShareMonth);
-                  if (qData.name) name = qData.name;
-                }
-              } catch (err) {
-                // Keep catalog values on error
-              }
-              state.positions.push({ symbol: stock.symbol, name, price, divPerShareMonth: divMo, shares: 10 });
+              state.positions.push({ symbol: stock.symbol, name: stock.name, price: null, divPerShareMonth: null, shares: 0 });
               if (searchInput) searchInput.value = '';
               resultsBox.classList.add('hidden');
               renderMobile();
               persistWorkspaceToServer();
-              showToast(`Added ${stock.symbol}`);
+              showToast(`Added ${stock.symbol}. Enter shares, price and average dividend.`);
             });
             resultsBox.appendChild(row);
           });
@@ -1311,37 +1339,16 @@
         showToast('Note delivered');
       });
 
-      setInterval(async () => {
-        if (!state.liveFeedEnabled || state.positions.length === 0) return;
-        const active = document.activeElement;
-        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
-        for (const p of state.positions) {
-          try {
-            const params = new URLSearchParams({
-              symbol: p.symbol,
-              fallbackPrice: String(p.price || 50),
-              fallbackDivMo: String(p.divPerShareMonth || 0)
-            });
-            const res = await fetch(`/api/market/quote?${params.toString()}`, { credentials: 'same-origin' });
-            if (res.ok) {
-              const q = await res.json();
-              if (Number(q.price) > 0) p.price = Number(q.price);
-            }
-          } catch (err) {
-            // Keep existing quote on error
-          }
-        }
-        renderMobile();
-      }, 30000);
-
       renderMobile();
-      refreshSessionUser();
-      handleMobCheckoutReturn();
+      refreshSessionUser().then(handleMobCheckoutReturn);
     });
   </script>
 {% include "onboarding.html" %}
 </body>
 </html>
+
+
+
 
 
 
