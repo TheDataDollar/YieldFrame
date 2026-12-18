@@ -948,7 +948,35 @@ def recovery_scope(kind, value):
 def send_reset_email(email, token):
     origin = os.environ.get("YIELDFRAME_PUBLIC_URL", "").rstrip("/")
     link = origin + "/reset-password#token=" + token
-    body = {"from": os.environ["YIELDFRAME_RESET_FROM"], "to": [email], "subject": "Reset your YieldFrame password", "text": "Reset your YieldFrame password using this link (expires in 20 minutes):\n" + link + "\nIf you did not request this, ignore this email."}
+    from html import escape
+    safe_link = escape(link, quote=True)
+    logo_url = escape(origin + "/static/favicon.png", quote=True)
+    html_body = f"""<!doctype html>
+<html lang="en"><body style="margin:0;padding:24px 12px;background:#080b0a;color:#f4f4f5;font-family:Arial,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;">
+<tr><td align="center" style="padding:20px 0 26px;">
+<img src="{logo_url}" width="56" height="56" alt="YieldFrame logo" style="display:block;margin:0 auto 12px;border:0;">
+<span style="font-size:27px;font-weight:bold;color:#ffffff;">Yield<span style="color:#10b981;">Frame</span></span>
+</td></tr>
+<tr><td style="background:#111715;border:1px solid #293c33;border-radius:14px;padding:28px;">
+<p style="font-size:11px;letter-spacing:2px;color:#6ee7b7;margin:0 0 14px;">ACCOUNT SECURITY</p>
+<h1 style="font-size:25px;color:#ffffff;margin:0 0 18px;">Reset your password</h1>
+<p style="font-size:15px;line-height:1.7;color:#c5cdc8;">We received a request to reset your YieldFrame password. Use the button below to securely create a new password.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td align="center" bgcolor="#34d399" style="border-radius:8px;"><a href="{safe_link}" style="display:block;padding:16px;color:#05251a;font-size:15px;font-weight:bold;text-decoration:none;">Reset my password</a></td></tr></table>
+<p style="font-size:13px;line-height:1.6;color:#b6c8be;">This link expires in 20 minutes and can only be used once.</p>
+<p style="font-size:12px;line-height:1.6;color:#a1a1aa;">If the button does not work, copy this link into your browser:<br><a href="{safe_link}" style="color:#6ee7b7;word-break:break-all;overflow-wrap:anywhere;">{safe_link}</a></p>
+<p style="border-top:1px solid #293c33;padding-top:16px;font-size:13px;line-height:1.6;color:#a1a1aa;">If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
+</td></tr>
+<tr><td align="center" style="padding:24px 8px;font-size:12px;line-height:1.8;color:#a1a1aa;"><span style="color:#6ee7b7;">Your dividends. Your bills. Your future.</span><br>YieldFrame &middot; yieldframe.net</td></tr>
+</table></td></tr></table></body></html>"""
+    body = {
+        "from": os.environ["YIELDFRAME_RESET_FROM"],
+        "to": [email],
+        "subject": "Reset your YieldFrame password",
+        "text": "Reset your YieldFrame password using this link (expires in 20 minutes):\n" + link + "\nIf you did not request this, ignore this email.",
+        "html": html_body,
+    }
     req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), headers={"Authorization": "Bearer " + os.environ["RESEND_API_KEY"], "Content-Type": "application/json", "User-Agent": "YieldFrame/1.0"}, method="POST")
     with urllib.request.urlopen(req, timeout=8) as response:
         response.read()
@@ -1129,6 +1157,9 @@ if __name__ == "__main__":
     port = int(os.environ.get("YIELDFRAME_PORT", "5000"))
     debug = os.environ.get("YIELDFRAME_DEBUG", "0").strip() in ("1", "true", "True")
     app.run(host=host, port=port, debug=debug and not os.environ.get("RENDER"))
+
+
+
 
 
 
